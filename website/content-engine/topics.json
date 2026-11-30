@@ -529,13 +529,15 @@
   },
   {
     "id": "t046",
-    "status": "queued",
+    "status": "published",
     "title": "Oven cleaning dip tank insurance: caustic chemicals, vans and home premises",
     "keyword": "oven cleaning dip tank insurance",
     "coverSlug": "oven-cleaners-insurance",
     "angle": "Explain the risks insurers care about with heated caustic dip tanks — chemical burns, spills, tank in a van or garage, storage at a home address — and how this affects public liability, equipment and premises cover.",
     "addedAt": "2026-10-30",
-    "source": "ai"
+    "source": "ai",
+    "slug": "oven-cleaning-dip-tank-insurance",
+    "publishedAt": "2026-11-30T20:20:12.128Z"
   },
   {
     "id": "t047",

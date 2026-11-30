@@ -328,8 +328,9 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
           <?php if ($canAsk): ?>
             <div class="btn-row mt"><button class="btn small">Ask the client about the ticked item(s)</button></div>
             <p class="sub">Writes the email for you and puts it in
-              <a href="#email-client">Email this client</a> below, for you to read before it goes.
-              Untick anything that is ours to sort out rather than theirs.</p>
+              <a href="#email-client">Email this client</a> below, for you to read before it goes. Sending it
+              reopens their questionnaire so they can answer there. Untick anything that is ours to sort out
+              rather than theirs.</p>
           <?php else: ?>
             <p class="sub">No email address on file, so we cannot put these to the client.</p>
           <?php endif; ?>
@@ -424,10 +425,9 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
           <input name="subject" placeholder="Subject" maxlength="200" required value="<?= e((string)($drafted['subject'] ?? '')) ?>">
           <textarea name="body" rows="<?= $drafted ? 12 : 7 ?>" placeholder="Hi {first_name},&#10;&#10;Type your message here. Leave a blank line between paragraphs." maxlength="5000" required><?= e((string)($drafted['body'] ?? '')) ?></textarea>
           <?php if (!empty($drafted['reopen'])): ?>
-            <label class="sub" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" name="reopen" value="1" checked>
-              Reopen their questionnaire when this sends, so they can add it
-            </label>
+            <input type="hidden" name="reopen" value="1">
+            <p class="sub">Sending this reopens their questionnaire so they can fill in the blanks. It locks
+              again when they complete it, and that completed questionnaire is their proposal.</p>
           <?php endif; ?>
           <div><button type="submit" class="btn small">Send email</button></div>
         </form>

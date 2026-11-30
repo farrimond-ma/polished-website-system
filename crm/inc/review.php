@@ -449,11 +449,14 @@ function review_draft_request(array $lead, array $review, ?array $pick = null): 
 
     $parts = ['Hi {first_name},', 'Thank you for completing your questionnaire. There are one or two things to '
         . 'settle before we can go to insurers.'];
-    if ($absent) $parts[] = "Still to give us:\n" . implode("\n", array_map($line, $absent));
-    if ($odd) $parts[] = "And could you confirm the following, because the answers do not quite sit together:\n"
+    if ($absent) $parts[] = "Still to fill in:\n" . implode("\n", array_map($line, $absent));
+    if ($odd) $parts[] = "And could you check the following, because the answers do not quite sit together:\n"
         . implode("\n", array_map($line, $odd));
-    $parts[] = 'You can do all of it on the same link, and your answers are still there:';
+    $parts[] = 'We have opened your questionnaire again so you can put it right. Everything you have already '
+        . 'answered is still there, so it is only the blanks that need you:';
     $parts[] = '{link}';
+    $parts[] = 'Your finished questionnaire is the proposal we put to insurers, so please answer it there rather '
+        . 'than by email. Once you have completed it, it locks again.';
     $parts[] = 'If it is easier to go through it on the phone, call us on {phone}.';
 
     $plain = ['subject' => 'A few things to settle on your insurance quote', 'body' => implode("\n\n", $parts)];
@@ -474,8 +477,13 @@ function review_draft_request(array $lead, array $review, ?array $pick = null): 
         . "- MISSING: they have not given it. Ask for it.\n"
         . "- CHECK: what they have given does not sit together. Put what we can see to them in their own terms "
         . "and ask them to confirm or correct it. Never accuse them: it is usually a misunderstanding.\n\n"
+        . "Their questionnaire has been opened again for them, and their existing answers are still in it. "
+        . "They answer by filling in the blanks there, not by replying to this email, because the finished "
+        . "questionnaire is the proposal we put to insurers. It locks again once they complete it.\n\n"
         . "Rules:\n"
         . "- Cover every item on the list and nothing else. Never invent a question.\n"
+        . "- Send them into the questionnaire to answer. Say their answers so far are still there, and that it "
+        . "is the proposal we put to insurers, so it locks again once they finish.\n"
         . "- Say it the way the client would understand it, not in our words: \"the total annual wages for your "
         . "cleaning staff\", not \"manual wageroll missing\".\n"
         . "- Thank them for what they have already done, then the list, then the link.\n"

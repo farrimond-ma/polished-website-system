@@ -459,8 +459,15 @@ function review_draft_request(array $lead, array $review, ?array $pick = null): 
         . 'than by email. Once you have completed it, it locks again.';
     $parts[] = 'If it is easier to go through it on the phone, call us on {phone}.';
 
-    $plain = ['subject' => 'A few things to settle on your insurance quote', 'body' => implode("\n\n", $parts)];
-    if (!review_ai_ready()) return $plain;
+    $asked = array_column($gaps, 'title');
+    $plain = [
+        'subject' => 'A few things to settle on your insurance quote',
+        'body' => implode("\n\n", $parts),
+        'asked' => $asked,
+        'by' => 'list',
+        'error' => '',
+    ];
+    if (!review_ai_ready()) return ['error' => 'No API key, so this is a plain list of the findings.'] + $plain;
 
     $schema = [
         'type' => 'object',
@@ -500,30 +507,42 @@ function review_draft_request(array $lead, array $review, ?array $pick = null): 
     $cfg = config()['ai'] ?? [];
     $body = review_request_body($system, $user);
     $body['output_config']['format']['schema'] = $schema;
-    $body['max_tokens'] = 1500;
+    $body['output_config']['effort'] = 'low';
+    // Thinking counts towards this, and a truncated reply is unreadable JSON, so leave room.
+    $body['max_tokens'] = 4000;
 
     $key = (string)($cfg['api_key'] ?? '');
     $ch = curl_init((string)($cfg['api_url'] ?? 'https://api.anthropic.com/v1/messages'));
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => (int)($cfg['timeout'] ?? 120),
+        CURLOPT_TIMEOUT => min((int)($cfg['timeout'] ?? 120), 75),
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21'],
         CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
     ]);
     $raw = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
     curl_close($ch);
-    if ($raw === false) return $plain;
+    $fallback = function (string $why) use ($plain) {
+        error_log('Polished CRM (draft): ' . $why);
+        return ['error' => $why . ' This is a plain list of the findings instead.'] + $plain;
+    };
+    if ($raw === false) return $fallback('Could not reach the API: ' . $curlError . '.');
 
     $answer = review_read_reply(json_decode((string)$raw, true), $status);
-    if (isset($answer['error'])) {
-        error_log('Polished CRM (draft): ' . $answer['error']);
-        return $plain;
-    }
+    if (isset($answer['error'])) return $fallback($answer['error']);
+
     $subject = trim((string)($answer['subject'] ?? ''));
     $text = trim((string)($answer['body'] ?? ''));
-    if ($subject === '' || $text === '' || !str_contains($text, '{link}')) return $plain;
-    return ['subject' => mb_substr($subject, 0, 200), 'body' => mb_substr($text, 0, 5000)];
+    if ($subject === '' || $text === '') return $fallback('The reply came back empty.');
+    if (!str_contains($text, '{link}')) return $fallback('The draft left out their questionnaire link.');
+    return [
+        'subject' => mb_substr($subject, 0, 200),
+        'body' => mb_substr($text, 0, 5000),
+        'asked' => $asked,
+        'by' => 'claude',
+        'error' => '',
+    ];
 }
 

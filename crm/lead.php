@@ -418,7 +418,16 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
           You can use <strong>{first_name}</strong>, <strong>{link}</strong> (their questionnaire link), <strong>{phone}</strong> and <strong>{reference}</strong>.</p>
         <?php $drafted = draft_email(); ?>
         <?php if ($drafted): ?>
-          <div class="flash">Drafted from the review. Change anything you like, then send it.</div>
+          <div class="flash">
+            <?= ($drafted['by'] ?? '') === 'claude' ? 'Drafted from the review.' : 'Listed from the review.' ?>
+            Change anything you like, then send it.
+            <?php if (!empty($drafted['error'])): ?>
+              <div class="sub"><?= e((string)$drafted['error']) ?></div>
+            <?php endif; ?>
+            <?php if (!empty($drafted['asked'])): ?>
+              <div class="sub">Covering: <?= e(implode('; ', (array)$drafted['asked'])) ?></div>
+            <?php endif; ?>
+          </div>
         <?php endif; ?>
         <form method="post" class="custom-email-form" onsubmit="return confirm('Send this email to <?= e($lead['email']) ?>?')">
           <?= csrf_field() ?><input type="hidden" name="action" value="custom_email">

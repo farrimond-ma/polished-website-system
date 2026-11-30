@@ -21,6 +21,9 @@ declare(strict_types=1);
 /** How long a review stays fresh before the record offers to run it again. */
 const REVIEW_STALE_HOURS = 24;
 
+/** The most findings we take from one AI pass: beyond this, nobody reads them. */
+const REVIEW_MAX_AI_FLAGS = 12;
+
 /* ---------------------------------------------------------------- the rules ---------------- */
 
 /** A finding: level is 'missing' (certainly absent) or 'check' (worth a look). */
@@ -230,8 +233,10 @@ function review_schema(): array {
                 'description' => 'Three to six short sentences a broker can read before picking up the phone: what the business does, its size, where the risk sits, and anything unusual.',
             ],
             'findings' => [
+                // Length keywords (maxItems and the like) are not allowed here, so the cap is
+                // asked for in the description and enforced when the reply is read.
                 'type' => 'array',
-                'maxItems' => 12,
+                'description' => 'At most ' . REVIEW_MAX_AI_FLAGS . ' findings, the most important first.',
                 'items' => [
                     'type' => 'object',
                     'additionalProperties' => false,
@@ -357,6 +362,7 @@ function review_run(array $lead, ?int $userId = null): array {
             $review['looking_for'] = trim((string)($answer['looking_for'] ?? ''));
             $review['summary'] = trim((string)($answer['summary'] ?? ''));
             foreach ((array)($answer['findings'] ?? []) as $f) {
+                if (count($review['ai_flags']) >= REVIEW_MAX_AI_FLAGS) break;
                 if (!is_array($f) || trim((string)($f['title'] ?? '')) === '') continue;
                 $review['ai_flags'][] = review_flag(
                     ($f['level'] ?? '') === 'missing' ? 'missing' : 'check',

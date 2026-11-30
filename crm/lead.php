@@ -305,7 +305,14 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
         <form method="post" class="btn-row"><?= csrf_field() ?><input type="hidden" name="action" value="ask_more">
           <button class="btn small">Ask them for the <?= count($gaps) ?> missing detail(s)</button>
         </form>
-        <p class="sub">Writes the email for you and puts it in "Email this client" below, for you to read before it goes.</p>
+        <p class="sub">Writes the email for you and puts it in
+          <a href="#email-client">Email this client</a> below, for you to read before it goes.</p>
+      <?php elseif ($gaps): ?>
+        <p class="sub">There are <?= count($gaps) ?> missing detail(s) to go back to them about, but we have no
+          email address for this client.</p>
+      <?php elseif ($reviewFlags): ?>
+        <p class="sub">Nothing is missing outright, so there is nothing to send them for. The findings below are
+          ours to look at. To write to them anyway, use <a href="#email-client">Email this client</a>.</p>
       <?php endif; ?>
 
       <?php if ($reviewFlags): ?>
@@ -393,7 +400,7 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="email-client">
       <h2>Email this client</h2>
       <?php if (trim($lead['email']) === ''): ?>
         <p class="sub">No email address on file for this client.</p>

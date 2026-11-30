@@ -31,6 +31,15 @@ return [
     // Origins allowed to call api/intake.php and api/questionnaire.php from the browser.
     'allowed_origins' => ['https://www.polished-insurance.co.uk', 'https://polished-insurance.co.uk'],
 
+    // ---- reading completed questionnaires (Anthropic) ----
+    // With no key the rule checks still run; only the written summary is switched off.
+    // A review costs a fraction of a penny: one call per completed questionnaire.
+    'ai' => [
+        'api_key' => 'CHANGE_ME',
+        'model'   => 'claude-opus-5-5',
+        'timeout' => 120,
+    ],
+
     // ---- chasing ----
     // What a new website enquiry triggers is the client's own choice on the form: "send me the
     // questionnaire link" (link + text now, reminders follow) or "I'd prefer a call" (a short

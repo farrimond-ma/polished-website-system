@@ -94,8 +94,19 @@ json_out_then(['ok' => true, 'reference' => lead_ref($leadId)], function () use 
         $m = build_submitted_email($lead);
         send_email($lead['email'], lead_name($lead), $m['subject'], $m['html'], $m['text']);
     }
+    // Read it before anyone else does, so the alert can say what they are looking for.
+    $review = review_run($lead, null);
+    $flags = review_all_flags($review);
+    $note = $review['looking_for'] !== '' ? "\nWhat they are looking for: " . $review['looking_for'] : '';
+    if ($review['summary'] !== '') $note .= "\n\n" . $review['summary'];
+    if ($flags) {
+        $note .= "\n\n" . count($flags) . " thing(s) to check:\n"
+            . implode("\n", array_map(fn($f) => '- ' . $f['title'] . ($f['detail'] ? ': ' . $f['detail'] : ''), array_slice($flags, 0, 8)));
+    }
+
     notify_team('Questionnaire completed: ' . lead_ref($leadId) . ' ' . lead_title($lead),
-        lead_name($lead) . ($lead['company_name'] ? ' (' . $lead['company_name'] . ')' : '') . " has submitted their questionnaire.\n"
+        lead_name($lead) . ($lead['company_name'] ? ' (' . $lead['company_name'] . ')' : '') . " has submitted their questionnaire."
+        . $note . "\n\n"
         . rtrim((string)cfg('crm_base_url', ''), '/') . '/lead.php?id=' . $leadId,
         (int)($lead['assigned_to'] ?? 0) ?: null);
 });

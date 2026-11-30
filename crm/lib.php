@@ -18,6 +18,7 @@ require_once __DIR__ . '/inc/db_schema.php';
 require_once __DIR__ . '/inc/questionnaire.php';
 require_once __DIR__ . '/inc/messages.php';
 require_once __DIR__ . '/inc/policies.php';
+require_once __DIR__ . '/inc/review.php';
 
 // Any other unexpected error: log the detail, show a plain page instead of a blank 500.
 set_exception_handler(function (\Throwable $ex) {

@@ -116,6 +116,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             add_note($id, 'Quoted ' . money_or_dash($amount) . ' to the client.', $me);
             flash('Quoted premium saved.');
             break;
+        case 'review':
+            review_run($lead, $me);
+            flash('Questionnaire reviewed.');
+            break;
         case 'link_policy':
             $policyId = (int)post('policy_case_id', 0);
             if (!$policyId) { flash('Please choose a policy first.'); break; }
@@ -261,6 +265,47 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
       <?php elseif (param('findpolicy', '') !== ''): ?>
         <p class="sub">No policy matched that. Check the Cases data extract has been imported.</p>
       <?php endif; ?>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
+
+<?php
+  $review = review_stored($qData);
+  $reviewFlags = review_all_flags($review);
+?>
+<?php if ($lead['q_status'] === 'submitted' || $review): ?>
+  <div class="card">
+    <div class="page-head" style="margin-bottom:8px">
+      <h2 style="margin:0">What they are looking for</h2>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="review">
+        <button class="btn ghost small"><?= $review ? 'Read it again' : 'Read the questionnaire' ?></button>
+      </form>
+    </div>
+
+    <?php if (!$review): ?>
+      <p class="sub">Nobody has read this questionnaire yet.</p>
+    <?php else: ?>
+      <?php if ($review['looking_for'] !== ''): ?><p><strong><?= e($review['looking_for']) ?></strong></p><?php endif; ?>
+      <?php if ($review['summary'] !== ''): ?><p class="sub" style="white-space:pre-line"><?= e($review['summary']) ?></p><?php endif; ?>
+
+      <?php if ($reviewFlags): ?>
+        <h2 class="mt" style="font-size:16px"><?= count($reviewFlags) ?> thing(s) to check</h2>
+        <ul class="review-list">
+          <?php foreach ($reviewFlags as $f): ?>
+            <li>
+              <span class="pill <?= $f['level'] === 'missing' ? 'q-not_started' : 'chasing' ?>"><?= $f['level'] === 'missing' ? 'Missing' : 'Check' ?></span>
+              <strong><?= e($f['title']) ?></strong>
+              <?php if ($f['detail'] !== ''): ?><div class="sub"><?= e($f['detail']) ?></div><?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="sub">Nothing to flag: every answer an insurer needs is there and they sit together sensibly.</p>
+      <?php endif; ?>
+
+      <p class="sub">Read <?= dt($review['checked_at']) ?><?= $review['error'] ? ' — ' . e($review['error']) : '' ?>.
+        <?= review_is_stale($lead, $review) ? 'The client has answered more since: read it again.' : '' ?>
+        This is a reading of their answers, not advice.</p>
     <?php endif; ?>
   </div>
 <?php endif; ?>

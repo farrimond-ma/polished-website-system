@@ -369,7 +369,7 @@ function q_sanitise(array $incoming, ?array $allowed = null): array {
     $out = [];
     foreach ($incoming as $k => $v) {
         // Staff-only keys, each handled where it is set rather than written by a client.
-        if (in_array($k, ['_hidden_sections', '_hidden_items', '_current_cover'], true)) continue;
+        if (in_array($k, ['_hidden_sections', '_hidden_items', '_current_cover', '_review'], true)) continue;
         if (!isset($types[$k])) continue;
         if ($allowed !== null && !isset($allowed[$k])) continue;
         $type = $types[$k];

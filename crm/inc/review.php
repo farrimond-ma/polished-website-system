@@ -408,9 +408,24 @@ function review_is_stale(array $lead, array $review): bool {
 
 /* ---------------------------------------------------------------- asking for the rest -------- */
 
-/** The findings worth going back to the client about: the missing ones. */
-function review_gaps(array $review): array {
-    return array_values(array_filter(review_all_flags($review), fn($f) => ($f['level'] ?? '') === 'missing'));
+/**
+ * The findings as the client could be asked about them, missing ones first.
+ *
+ * Every finding qualifies, not only the missing ones: "a manual wageroll with nobody to pay it" is
+ * something only the client can settle, even though nothing is strictly absent. Which ones go in
+ * the email is the sender's choice, so $pick is the list of positions they ticked (as strings, the
+ * way a form sends them); null means all of them.
+ */
+function review_askable(array $review, ?array $pick = null): array {
+    $chosen = [];
+    foreach (review_all_flags($review) as $i => $f) {
+        if ($pick !== null && !in_array((string)$i, $pick, true)) continue;
+        if (trim((string)($f['title'] ?? '')) === '') continue;
+        $chosen[] = $f;
+    }
+    // Missing first: what we have not got at all is the plainer ask. usort keeps the rest in order.
+    usort($chosen, fn($a, $b) => (($b['level'] ?? '') === 'missing' ? 1 : 0) - (($a['level'] ?? '') === 'missing' ? 1 : 0));
+    return $chosen;
 }
 
 /**
@@ -423,18 +438,25 @@ function review_gaps(array $review): array {
  * Returns ['subject' => ..., 'body' => ...] using {first_name}, {link} and {phone}, which the
  * email form fills in when it sends.
  */
-function review_draft_request(array $lead, array $review): array {
-    $gaps = review_gaps($review);
+function review_draft_request(array $lead, array $review, ?array $pick = null): array {
+    $gaps = review_askable($review, $pick);
     if (!$gaps) return ['subject' => '', 'body' => ''];
 
-    $plain = [
-        'subject' => 'A few more details for your insurance quote',
-        'body' => "Hi {first_name},\n\nThank you for completing your questionnaire. Before we can go to insurers "
-            . "we need a little more from you:\n\n"
-            . implode("\n", array_map(fn($f) => '- ' . $f['title'] . ($f['detail'] !== '' ? ': ' . $f['detail'] : ''), $gaps))
-            . "\n\nYou can add them using the same link, and your answers are still there:\n\n{link}\n\n"
-            . "If it is easier to go through it on the phone, call us on {phone}.",
-    ];
+    // Two groups, because they are two different asks: give us this, and is this right?
+    $line = fn(array $f) => '- ' . $f['title'] . ($f['detail'] !== '' ? ': ' . $f['detail'] : '');
+    $absent = array_filter($gaps, fn($f) => ($f['level'] ?? '') === 'missing');
+    $odd = array_filter($gaps, fn($f) => ($f['level'] ?? '') !== 'missing');
+
+    $parts = ['Hi {first_name},', 'Thank you for completing your questionnaire. There are one or two things to '
+        . 'settle before we can go to insurers.'];
+    if ($absent) $parts[] = "Still to give us:\n" . implode("\n", array_map($line, $absent));
+    if ($odd) $parts[] = "And could you confirm the following, because the answers do not quite sit together:\n"
+        . implode("\n", array_map($line, $odd));
+    $parts[] = 'You can do all of it on the same link, and your answers are still there:';
+    $parts[] = '{link}';
+    $parts[] = 'If it is easier to go through it on the phone, call us on {phone}.';
+
+    $plain = ['subject' => 'A few things to settle on your insurance quote', 'body' => implode("\n\n", $parts)];
     if (!review_ai_ready()) return $plain;
 
     $schema = [
@@ -446,10 +468,14 @@ function review_draft_request(array $lead, array $review): array {
             'body' => ['type' => 'string', 'description' => 'The email, using {first_name} at the start, {link} where the questionnaire link goes, and {phone} for our number.'],
         ],
     ];
-    $system = "You write short emails for a UK insurance broker asking a cleaning business for the few details "
-        . "missing from the questionnaire they have just completed.\n\n"
+    $system = "You write short emails for a UK insurance broker going back to a cleaning business about the "
+        . "questionnaire they have just completed.\n\n"
+        . "Each item is marked MISSING or CHECK:\n"
+        . "- MISSING: they have not given it. Ask for it.\n"
+        . "- CHECK: what they have given does not sit together. Put what we can see to them in their own terms "
+        . "and ask them to confirm or correct it. Never accuse them: it is usually a misunderstanding.\n\n"
         . "Rules:\n"
-        . "- Ask only for what the list says is missing. Never invent a question.\n"
+        . "- Cover every item on the list and nothing else. Never invent a question.\n"
         . "- Say it the way the client would understand it, not in our words: \"the total annual wages for your "
         . "cleaning staff\", not \"manual wageroll missing\".\n"
         . "- Thank them for what they have already done, then the list, then the link.\n"
@@ -457,8 +483,11 @@ function review_draft_request(array $lead, array $review): array {
         . "rather talk. Do not sign off: the email adds that itself.\n"
         . "- Plain UK English, short sentences, no em dashes, no apology, no pressure.";
     $user = "The client is " . lead_name($lead) . ($lead['company_name'] ? ' at ' . $lead['company_name'] : '') . ".\n\n"
-        . "Missing from their questionnaire:\n"
-        . implode("\n", array_map(fn($f) => '- ' . $f['title'] . ($f['detail'] !== '' ? ': ' . $f['detail'] : ''), $gaps));
+        . "To put to them:\n"
+        . implode("\n", array_map(
+            fn($f) => '- [' . strtoupper((string)$f['level']) . '] ' . $f['title']
+                . ($f['detail'] !== '' ? ': ' . $f['detail'] : ''),
+            $gaps));
 
     $cfg = config()['ai'] ?? [];
     $body = review_request_body($system, $user);

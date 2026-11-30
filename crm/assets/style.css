@@ -189,6 +189,9 @@ dl dd{margin:0}
 .review-list li{padding:8px 0;border-top:1px solid #eef2f6}
 .review-list li:first-child{border-top:0}
 .review-list .pill{margin-right:8px}
+.review-list li.askable{display:flex;gap:10px;align-items:flex-start}
+.review-list li.askable input{margin-top:3px;flex:none}
+.review-list li.askable label{cursor:pointer}
 .pill.st-new-enquiry{background:#e0f2fe;color:#075985}
 .pill.st-existing{background:#ede9fe;color:#5b21b6}
 .pill.st-questionnaire-completed,.pill.st-referred-to-u-w,.pill.st-quote-sent{background:#e8f0ff;color:#0b4fd0}

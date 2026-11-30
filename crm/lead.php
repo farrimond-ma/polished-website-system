@@ -123,8 +123,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'ask_more':
             if (trim($lead['email']) === '') { flash('No email address on file for this client.'); break; }
-            $draft = review_draft_request($lead, review_stored(q_lead_data($lead)));
-            if ($draft['subject'] === '') { flash('There is nothing missing to ask them about.'); break; }
+            $pick = array_map('strval', (array)post('ask', []));
+            if (!$pick) { flash('Tick at least one thing to ask them about.'); break; }
+            $draft = review_draft_request($lead, review_stored(q_lead_data($lead)), $pick);
+            if ($draft['subject'] === '') { flash('There is nothing there to ask them about.'); break; }
             draft_email($draft + ['reopen' => $lead['q_status'] === 'submitted']);
             flash('Message drafted below. Read it before you send it.');
             break;
@@ -300,32 +302,38 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
       <?php if ($review['looking_for'] !== ''): ?><p><strong><?= e($review['looking_for']) ?></strong></p><?php endif; ?>
       <?php if ($review['summary'] !== ''): ?><p class="sub" style="white-space:pre-line"><?= e($review['summary']) ?></p><?php endif; ?>
 
-      <?php $gaps = review_gaps($review); ?>
-      <?php if ($gaps && trim($lead['email']) !== ''): ?>
-        <form method="post" class="btn-row"><?= csrf_field() ?><input type="hidden" name="action" value="ask_more">
-          <button class="btn small">Ask them for the <?= count($gaps) ?> missing detail(s)</button>
-        </form>
-        <p class="sub">Writes the email for you and puts it in
-          <a href="#email-client">Email this client</a> below, for you to read before it goes.</p>
-      <?php elseif ($gaps): ?>
-        <p class="sub">There are <?= count($gaps) ?> missing detail(s) to go back to them about, but we have no
-          email address for this client.</p>
-      <?php elseif ($reviewFlags): ?>
-        <p class="sub">Nothing is missing outright, so there is nothing to send them for. The findings below are
-          ours to look at. To write to them anyway, use <a href="#email-client">Email this client</a>.</p>
-      <?php endif; ?>
-
+      <?php // Anything flagged can be put to the client, missing or merely odd: they settle both. ?>
+      <?php $canAsk = $reviewFlags && trim($lead['email']) !== ''; ?>
       <?php if ($reviewFlags): ?>
         <h2 class="mt" style="font-size:16px"><?= count($reviewFlags) ?> thing(s) to check</h2>
-        <ul class="review-list">
-          <?php foreach ($reviewFlags as $f): ?>
-            <li>
-              <span class="pill <?= $f['level'] === 'missing' ? 'q-not_started' : 'chasing' ?>"><?= $f['level'] === 'missing' ? 'Missing' : 'Check' ?></span>
-              <strong><?= e($f['title']) ?></strong>
-              <?php if ($f['detail'] !== ''): ?><div class="sub"><?= e($f['detail']) ?></div><?php endif; ?>
-            </li>
-          <?php endforeach; ?>
-        </ul>
+        <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="ask_more">
+          <ul class="review-list">
+            <?php foreach ($reviewFlags as $i => $f): ?>
+              <li<?= $canAsk ? ' class="askable"' : '' ?>>
+                <?php if ($canAsk): ?>
+                  <input type="checkbox" name="ask[]" value="<?= (int)$i ?>" id="ask<?= (int)$i ?>" checked>
+                <?php endif; ?>
+                <div>
+                  <span class="pill <?= $f['level'] === 'missing' ? 'q-not_started' : 'chasing' ?>"><?= $f['level'] === 'missing' ? 'Missing' : 'Check' ?></span>
+                  <?php if ($canAsk): ?>
+                    <label for="ask<?= (int)$i ?>"><strong><?= e($f['title']) ?></strong></label>
+                  <?php else: ?>
+                    <strong><?= e($f['title']) ?></strong>
+                  <?php endif; ?>
+                  <?php if ($f['detail'] !== ''): ?><div class="sub"><?= e($f['detail']) ?></div><?php endif; ?>
+                </div>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+          <?php if ($canAsk): ?>
+            <div class="btn-row mt"><button class="btn small">Ask the client about the ticked item(s)</button></div>
+            <p class="sub">Writes the email for you and puts it in
+              <a href="#email-client">Email this client</a> below, for you to read before it goes.
+              Untick anything that is ours to sort out rather than theirs.</p>
+          <?php else: ?>
+            <p class="sub">No email address on file, so we cannot put these to the client.</p>
+          <?php endif; ?>
+        </form>
       <?php else: ?>
         <p class="sub">Nothing to flag: every answer an insurer needs is there and they sit together sensibly.</p>
       <?php endif; ?>

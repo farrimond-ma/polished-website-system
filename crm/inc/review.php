@@ -398,3 +398,89 @@ function review_is_stale(array $lead, array $review): bool {
     $saved = strtotime((string)($lead['q_saved_at'] ?? '')) ?: 0;
     return $saved > $checked;
 }
+
+
+/* ---------------------------------------------------------------- asking for the rest -------- */
+
+/** The findings worth going back to the client about: the missing ones. */
+function review_gaps(array $review): array {
+    return array_values(array_filter(review_all_flags($review), fn($f) => ($f['level'] ?? '') === 'missing'));
+}
+
+/**
+ * A message asking the client for what is missing, for staff to check before it goes.
+ *
+ * The findings are written for us, not for them ("Manual staff with no wageroll"), so Claude turns
+ * them into something a client can act on. Without a key, a plain list does the job: it is still
+ * better than writing the email from scratch, and staff edit it either way.
+ *
+ * Returns ['subject' => ..., 'body' => ...] using {first_name}, {link} and {phone}, which the
+ * email form fills in when it sends.
+ */
+function review_draft_request(array $lead, array $review): array {
+    $gaps = review_gaps($review);
+    if (!$gaps) return ['subject' => '', 'body' => ''];
+
+    $plain = [
+        'subject' => 'A few more details for your insurance quote',
+        'body' => "Hi {first_name},\n\nThank you for completing your questionnaire. Before we can go to insurers "
+            . "we need a little more from you:\n\n"
+            . implode("\n", array_map(fn($f) => '- ' . $f['title'] . ($f['detail'] !== '' ? ': ' . $f['detail'] : ''), $gaps))
+            . "\n\nYou can add them using the same link, and your answers are still there:\n\n{link}\n\n"
+            . "If it is easier to go through it on the phone, call us on {phone}.",
+    ];
+    if (!review_ai_ready()) return $plain;
+
+    $schema = [
+        'type' => 'object',
+        'additionalProperties' => false,
+        'required' => ['subject', 'body'],
+        'properties' => [
+            'subject' => ['type' => 'string', 'description' => 'Under 60 characters, plain, no sales language.'],
+            'body' => ['type' => 'string', 'description' => 'The email, using {first_name} at the start, {link} where the questionnaire link goes, and {phone} for our number.'],
+        ],
+    ];
+    $system = "You write short emails for a UK insurance broker asking a cleaning business for the few details "
+        . "missing from the questionnaire they have just completed.\n\n"
+        . "Rules:\n"
+        . "- Ask only for what the list says is missing. Never invent a question.\n"
+        . "- Say it the way the client would understand it, not in our words: \"the total annual wages for your "
+        . "cleaning staff\", not \"manual wageroll missing\".\n"
+        . "- Thank them for what they have already done, then the list, then the link.\n"
+        . "- Start with \"Hi {first_name},\", put {link} on its own line, and offer {phone} for anyone who would "
+        . "rather talk. Do not sign off: the email adds that itself.\n"
+        . "- Plain UK English, short sentences, no em dashes, no apology, no pressure.";
+    $user = "The client is " . lead_name($lead) . ($lead['company_name'] ? ' at ' . $lead['company_name'] : '') . ".\n\n"
+        . "Missing from their questionnaire:\n"
+        . implode("\n", array_map(fn($f) => '- ' . $f['title'] . ($f['detail'] !== '' ? ': ' . $f['detail'] : ''), $gaps));
+
+    $cfg = config()['ai'] ?? [];
+    $body = review_request_body($system, $user);
+    $body['output_config']['format']['schema'] = $schema;
+    $body['max_tokens'] = 1500;
+
+    $key = (string)($cfg['api_key'] ?? '');
+    $ch = curl_init((string)($cfg['api_url'] ?? 'https://api.anthropic.com/v1/messages'));
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => (int)($cfg['timeout'] ?? 120),
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['content-type: application/json', 'x-api-key: ' . $key, 'anthropic-version: 2026-10-21'],
+        CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
+    $raw = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($raw === false) return $plain;
+
+    $answer = review_read_reply(json_decode((string)$raw, true), $status);
+    if (isset($answer['error'])) {
+        error_log('Polished CRM (draft): ' . $answer['error']);
+        return $plain;
+    }
+    $subject = trim((string)($answer['subject'] ?? ''));
+    $text = trim((string)($answer['body'] ?? ''));
+    if ($subject === '' || $text === '' || !str_contains($text, '{link}')) return $plain;
+    return ['subject' => mb_substr($subject, 0, 200), 'body' => mb_substr($text, 0, 5000)];
+}
+

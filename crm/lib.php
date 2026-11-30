@@ -267,6 +267,17 @@ function touch_lead(int $leadId, array $fields): void {
     db()->prepare("UPDATE leads SET $sets WHERE lead_id = ?")->execute([...array_values($fields), $leadId]);
 }
 
+/**
+ * A message drafted for staff to check, held for the next page view only. Like flash(), but it
+ * carries a subject and a body rather than a sentence.
+ */
+function draft_email(?array $draft = null): ?array {
+    if ($draft !== null) { $_SESSION['draft_email'] = $draft; return $draft; }
+    $held = $_SESSION['draft_email'] ?? null;
+    unset($_SESSION['draft_email']);
+    return is_array($held) ? $held : null;
+}
+
 /** "Case" or "Lead" — what a record is called on screen. */
 function record_word(array $lead): string { return !empty($lead['is_case']) ? 'Case' : 'Lead'; }
 /** The list a record belongs to. */

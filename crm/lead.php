@@ -72,6 +72,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sentBody = msg_fill_text($body, msg_vars($lead, $link));
             add_note($id, ($r['ok'] ? 'Email sent to ' : 'Email FAILED to ') . $lead['email']
                 . ($r['ok'] ? '' : ' (' . $r['error'] . ')') . "\nSubject: " . $m['subject'] . "\n\n" . $sentBody, $me);
+            // Asking for more only works if they can get back in, so the questionnaire reopens with it.
+            if ($r['ok'] && post('reopen') && $lead['q_status'] === 'submitted') {
+                touch_lead($id, ['q_status' => 'in_progress', 'q_submitted_at' => null, 'q_reopened_at' => now()]);
+                add_note($id, 'Questionnaire reopened so they can add what we asked for.', $me);
+            }
             flash($r['ok'] ? 'Email sent and saved to the history.' : 'Could not send: ' . $r['error']);
             break;
         case 'stop_chase':
@@ -115,6 +120,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             touch_lead($id, ['quoted_premium' => $amount, 'quoted_at' => now()]);
             add_note($id, 'Quoted ' . money_or_dash($amount) . ' to the client.', $me);
             flash('Quoted premium saved.');
+            break;
+        case 'ask_more':
+            if (trim($lead['email']) === '') { flash('No email address on file for this client.'); break; }
+            $draft = review_draft_request($lead, review_stored(q_lead_data($lead)));
+            if ($draft['subject'] === '') { flash('There is nothing missing to ask them about.'); break; }
+            draft_email($draft + ['reopen' => $lead['q_status'] === 'submitted']);
+            flash('Message drafted below. Read it before you send it.');
             break;
         case 'review':
             review_run($lead, $me);
@@ -288,6 +300,14 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
       <?php if ($review['looking_for'] !== ''): ?><p><strong><?= e($review['looking_for']) ?></strong></p><?php endif; ?>
       <?php if ($review['summary'] !== ''): ?><p class="sub" style="white-space:pre-line"><?= e($review['summary']) ?></p><?php endif; ?>
 
+      <?php $gaps = review_gaps($review); ?>
+      <?php if ($gaps && trim($lead['email']) !== ''): ?>
+        <form method="post" class="btn-row"><?= csrf_field() ?><input type="hidden" name="action" value="ask_more">
+          <button class="btn small">Ask them for the <?= count($gaps) ?> missing detail(s)</button>
+        </form>
+        <p class="sub">Writes the email for you and puts it in "Email this client" below, for you to read before it goes.</p>
+      <?php endif; ?>
+
       <?php if ($reviewFlags): ?>
         <h2 class="mt" style="font-size:16px"><?= count($reviewFlags) ?> thing(s) to check</h2>
         <ul class="review-list">
@@ -380,10 +400,20 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
       <?php else: ?>
         <p class="sub">Sent from <?= e((string)((config()['mail'] ?? [])['from_email'] ?? 'the CRM')) ?> with our usual sign-off and footer, and saved to the history below.
           You can use <strong>{first_name}</strong>, <strong>{link}</strong> (their questionnaire link), <strong>{phone}</strong> and <strong>{reference}</strong>.</p>
+        <?php $drafted = draft_email(); ?>
+        <?php if ($drafted): ?>
+          <div class="flash">Drafted from the review. Change anything you like, then send it.</div>
+        <?php endif; ?>
         <form method="post" class="custom-email-form" onsubmit="return confirm('Send this email to <?= e($lead['email']) ?>?')">
           <?= csrf_field() ?><input type="hidden" name="action" value="custom_email">
-          <input name="subject" placeholder="Subject" maxlength="200" required>
-          <textarea name="body" rows="7" placeholder="Hi {first_name},&#10;&#10;Type your message here. Leave a blank line between paragraphs." maxlength="5000" required></textarea>
+          <input name="subject" placeholder="Subject" maxlength="200" required value="<?= e((string)($drafted['subject'] ?? '')) ?>">
+          <textarea name="body" rows="<?= $drafted ? 12 : 7 ?>" placeholder="Hi {first_name},&#10;&#10;Type your message here. Leave a blank line between paragraphs." maxlength="5000" required><?= e((string)($drafted['body'] ?? '')) ?></textarea>
+          <?php if (!empty($drafted['reopen'])): ?>
+            <label class="sub" style="display:flex;align-items:center;gap:6px">
+              <input type="checkbox" name="reopen" value="1" checked>
+              Reopen their questionnaire when this sends, so they can add it
+            </label>
+          <?php endif; ?>
           <div><button type="submit" class="btn small">Send email</button></div>
         </form>
       <?php endif; ?>

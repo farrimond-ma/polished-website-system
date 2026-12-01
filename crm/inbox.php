@@ -35,6 +35,8 @@ if (!$ok) {
     exit(0);
 }
 
+// Each line below already says what happened to one message, so a count here could only ever be
+// the number of lines, which is not the same thing: a first run prints a line and reads nothing.
 $lines = inbox_run();
 echo $lines ? implode("\n", $lines) . "\n" : "No new mail.\n";
-echo count($lines) . " message(s) handled at " . now() . "\n";
+echo "Finished at " . now() . "\n";

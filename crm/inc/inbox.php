@@ -316,12 +316,12 @@ function inbox_handle(array $msg, ?callable $classify = null): string {
     // Already on the board: whatever they have written belongs on that record, whether or not it
     // reads as a quote request. A reply to us is the commonest thing this mailbox gets, and
     // dropping it would lose what a live client said.
+    // No notification: the reply is already in the mailbox they are reading, and the CRM now says
+    // so on the dashboard and the lists. A third copy is just noise.
     if ($match) {
         $id = (int)$match['lead_id'];
         add_note($id, inbox_note($msg, 'Read as: ' . (string)$read['summary']));
         touch_lead($id, ['next_follow_up' => date('Y-m-d'), 'replied_at' => now()]);
-        notify_team('Email from ' . lead_ref($id) . ' ' . lead_name($match), (string)$read['summary'] . "\n"
-            . rtrim((string)cfg('crm_base_url', ''), '/') . '/lead.php?id=' . $id, $match['assigned_to'] ? (int)$match['assigned_to'] : null);
         return "noted on " . lead_ref($id) . ": $who";
     }
 

@@ -34,6 +34,14 @@ return [
     // ---- reading completed questionnaires (Anthropic) ----
     // With no key the rule checks still run; only the written summary is switched off.
     // A review costs a fraction of a penny: one call per completed questionnaire.
+    // Reading hello@ for quote requests. Off until you turn it on, and off is harmless.
+    // Host, user and password default to the 'mail' block below, since it is the same mailbox.
+    'inbox' => [
+        'enabled' => false,
+        'port' => 993,
+        'folder' => 'INBOX',
+    ],
+
     'ai' => [
         'api_key' => 'CHANGE_ME',
         'model'   => 'claude-opus-5-5',

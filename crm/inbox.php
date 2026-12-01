@@ -1,0 +1,36 @@
+<?php
+/**
+ * Reads hello@ and turns quote requests into leads.
+ *
+ * Wants a SiteGround cron every 15 minutes:
+ *
+ *   php /home/customer/www/crm.polished-insurance.co.uk/public_html/inbox.php
+ *
+ * Or by URL: https://crm.polished-insurance.co.uk/inbox.php?key=<cron_key>
+ *
+ * It is safe to run as often as you like, and safe to run twice at once: it only ever looks at
+ * mail that has arrived since the last run, and nothing is marked as read, so Outlook is left
+ * exactly as it was.
+ */
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+
+$isCli = PHP_SAPI === 'cli';
+if (!$isCli) {
+    header('Content-Type: text/plain; charset=utf-8');
+    $expected = (string)cfg('cron_key', '');
+    if ($expected === '' || !hash_equals($expected, (string)param('key', ''))) {
+        http_response_code(401);
+        exit("Invalid or missing key.\n");
+    }
+}
+
+[$ok, $why] = inbox_ready();
+if (!$ok) {
+    echo $why . "\n";
+    exit(0);
+}
+
+$lines = inbox_run();
+echo $lines ? implode("\n", $lines) . "\n" : "No new mail.\n";
+echo count($lines) . " message(s) handled at " . now() . "\n";

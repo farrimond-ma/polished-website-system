@@ -209,10 +209,8 @@ body.is-login .topbar nav{display:none}
 .custom-email-form{display:flex;flex-direction:column;gap:8px}
 .custom-email-form input,.custom-email-form textarea{padding:8px 10px;border:1px solid #cdd6df;border-radius:6px;font-size:14px;font-family:inherit;resize:vertical}
 
-/* A client writing back is the one thing in here we did not set in motion ourselves. */
-/* Teal: red is for something gone wrong, amber is already the chasers. A reply is neither — it is
-   good news that somebody has to act on, so it gets the one colour nothing else uses, and the
-   only border on a pill, to pull the eye without raising an alarm. */
-.pill.replied{background:#d7f1f5;color:#0b5c6b;border:1px solid #9ad5de}
-.kpi-alert{background:#d7f1f5;border-color:#9ad5de}
-.kpi-alert strong{color:#0b5c6b}
+/* A client writing back is the one thing in here we did not set in motion ourselves, so it is red
+   and carries the only border on a pill: the one row in a list that is waiting on us. */
+.pill.replied{background:#fde2e2;color:#b42323;border:1px solid #f0b4b4}
+.kpi-alert{background:#fde2e2;border-color:#f0b4b4}
+.kpi-alert strong{color:#b42323}

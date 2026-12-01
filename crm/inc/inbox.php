@@ -267,11 +267,40 @@ function inbox_classify(array $msg): array {
 
 /* ---------------------------------------------------------------- acting on it --------------- */
 
+/**
+ * What they actually wrote, without the copy of our own message underneath it. Every mail client
+ * marks the quote differently, so this looks for all the usual openings and cuts at the earliest
+ * one. The model still gets the whole thing, quote and all, because the question being answered is
+ * often what makes a two-word reply make sense.
+ *
+ * If trimming would leave nothing - somebody forwarding with no words of their own - the original
+ * is kept, because an empty note is worse than a long one.
+ */
+function inbox_trim_quoted(string $body): string {
+    $marks = [
+        '/^On\b[\s\S]{0,400}?\bwrote:[ \t]*$/m',      // Gmail and Apple Mail, often wrapped
+        // One line only: allowed to cross lines, this one starts matching at the first line of
+        // the reply and swallows the whole message. Gmail's wrapped version is the rule above.
+        '/^[^\n]{0,200}<[^>\s]+@[^>\s]+>[ \t]*wrote:[ \t]*$/m',
+        '/^\s*-{2,}\s*Original Message\s*-{2,}/mi',
+        '/^\s*-{2,}\s*Forwarded message\s*-{2,}/mi',
+        '/^_{10,}\s*$/m',                              // Outlook's rule above the quoted headers
+        '/^\s*From:.*\R\s*(?:Sent|Date):/mi',          // Outlook header block
+        '/^\s*>/m',                                    // anything already quoted
+    ];
+    $cut = strlen($body);
+    foreach ($marks as $re) {
+        if (preg_match($re, $body, $m, PREG_OFFSET_CAPTURE) && $m[0][1] < $cut) $cut = $m[0][1];
+    }
+    $kept = rtrim(substr($body, 0, $cut));
+    return $kept === '' ? $body : $kept;
+}
+
 /** The email itself, filed on the record so anyone can see what they actually said. */
 function inbox_note(array $msg, string $verdict): string {
     return "Email to " . implode(', ', $msg['to'] ?: ['us']) . " from " . $msg['from'] . "\n"
         . 'Subject: ' . $msg['subject'] . "\n"
-        . $verdict . "\n\n" . $msg['body'];
+        . $verdict . "\n\n" . inbox_trim_quoted($msg['body']);
 }
 
 /**

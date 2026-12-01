@@ -622,6 +622,20 @@ function start_questionnaire_chase(array $lead, string $label = 'Questionnaire l
     return ['ok' => true, 'message' => 'Questionnaire link sent (' . implode(' and ', $r['sent']) . '). Automatic reminders are on.'];
 }
 
+/**
+ * Puts the reminders back on a questionnaire we have reopened. It does not send anything: the
+ * message that reopened it has just gone, so this is counted as message 1 and the next automatic
+ * one is message 2, which is the wording for somebody who has started and not finished.
+ */
+function restart_questionnaire_chase(int $leadId): void {
+    touch_lead($leadId, [
+        'chasing' => 1,
+        'auto_chase_count' => 1,
+        'next_chase_date' => date('Y-m-d', strtotime('+' . (int)cfg('first_auto_chase_days', 2) . ' days')),
+        'next_chase_window' => random_chase_window(),
+    ]);
+}
+
 function stop_chasing(int $leadId): void {
     touch_lead($leadId, ['chasing' => 0, 'next_chase_date' => null, 'next_chase_window' => null]);
 }

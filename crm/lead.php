@@ -80,7 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Asking for more only works if they can get back in, so the questionnaire reopens with it.
             if ($r['ok'] && post('reopen') && $lead['q_status'] === 'submitted') {
                 touch_lead($id, ['q_status' => 'in_progress', 'q_submitted_at' => null, 'q_reopened_at' => now()]);
-                add_note($id, 'Questionnaire reopened so they can add what we asked for.', $me);
+                restart_questionnaire_chase($id);
+                add_note($id, 'Questionnaire reopened so they can add what we asked for. '
+                    . 'Automatic reminders are back on until they send it again.', $me);
             }
             flash($r['ok'] ? 'Email sent and saved to the history.' : 'Could not send: ' . $r['error']);
             break;
@@ -101,8 +103,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'reopen':
             touch_lead($id, ['q_status' => 'in_progress', 'q_submitted_at' => null, 'q_reopened_at' => now()]);
-            add_note($id, 'Questionnaire reopened so the client can make changes.', $me);
-            flash('Questionnaire reopened — the client can edit it again using their link.');
+            restart_questionnaire_chase($id);
+            add_note($id, 'Questionnaire reopened so the client can make changes. '
+                . 'Automatic reminders are back on until they send it again.', $me);
+            flash('Questionnaire reopened — the client can edit it again using their link. '
+                . 'Reminders are back on until they send it back.');
             break;
         case 'mark_submitted':
             $fields = ['q_status' => 'submitted', 'q_submitted_at' => now(), 'q_reopened_at' => null,

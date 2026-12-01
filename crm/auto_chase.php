@@ -36,6 +36,17 @@ foreach ($leads as $lead) {
     $ref = lead_ref($id);
 
     if ((int)$lead['auto_chase_count'] >= $cap) {
+        // A reopened questionnaire is one we already have an answer to and only asked to change,
+        // so closing the lead would throw away a live proposal. Stop writing to them and hand it
+        // to a person instead.
+        if (!empty($lead['q_reopened_at'])) {
+            $note = "No answer to the changes we asked for after $cap messages. Reminders stopped — this needs a person.";
+            touch_lead($id, ['chasing' => 0, 'next_chase_date' => null, 'next_chase_window' => null,
+                             'next_follow_up' => date('Y-m-d')]);
+            add_note($id, $note);
+            echo "$ref: $note\n";
+            continue;
+        }
         $note = "Automatically closed: no completed questionnaire after $cap messages and a further $closeDelay day(s).";
         touch_lead($id, ['status' => 'Closed', 'chasing' => 0, 'next_chase_date' => null, 'next_chase_window' => null, 'next_follow_up' => null]);
         add_note($id, $note);

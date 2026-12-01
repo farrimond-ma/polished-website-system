@@ -154,16 +154,26 @@ function schema_migrations(bool $sqlite): array {
 }
 
 /**
- * Questionnaires answered before the description wrote itself.
+ * Bump this when the wording changes, and the pass runs again over the ones it wrote itself.
+ * 1: the description written from the activity split.
+ * 2: shop cleaning cancels the supermarket exclusion.
+ */
+const DESC_BACKFILL = 2;
+
+/**
+ * Questionnaires whose description was written before the rule was what it is now.
  *
- * One pass, once, and only ever into a blank box: a description somebody typed is left exactly as
- * it is. Written off its own setting rather than the schema version, because it changes answers
- * rather than tables, and a failure here must not stop the CRM loading.
+ * It fills a blank box, and refreshes one it wrote itself. A description somebody typed is left
+ * exactly as it is, because we only recognise our own by having written it down. Kept on its own
+ * setting rather than the schema version, because it changes answers rather than tables, and a
+ * failure here must not stop the CRM loading.
  */
 function backfill_descriptions(PDO $pdo): void {
     try {
-        $done = $pdo->query("SELECT svalue FROM setting WHERE skey='desc_backfill'")->fetchColumn();
-        if ($done) return;
+        $done = (string)$pdo->query("SELECT svalue FROM setting WHERE skey='desc_backfill'")->fetchColumn();
+        // Older runs wrote a bare count, which is version 1.
+        $ran = $done === '' ? 0 : (int)(str_contains($done, ':') ? explode(':', $done)[0] : 1);
+        if ($ran >= DESC_BACKFILL) return;
 
         $rows = $pdo->query("SELECT lead_id, q_data FROM leads WHERE q_data IS NOT NULL AND q_data <> ''")
             ->fetchAll(PDO::FETCH_ASSOC);
@@ -172,13 +182,17 @@ function backfill_descriptions(PDO $pdo): void {
         foreach ($rows as $row) {
             $data = json_decode((string)$row['q_data'], true);
             if (!is_array($data)) continue;
-            if (trim((string)($data['business_description'] ?? '')) !== '') continue;
+            $now = trim((string)($data['business_description'] ?? ''));
+            // Theirs the moment it says anything we did not write.
+            if ($now !== '' && $now !== trim((string)($data['_desc_auto'] ?? ''))) continue;
             $after = q_fill_business_description($data);
             if ($after === $data) continue;
             $write->execute([json_encode($after, JSON_UNESCAPED_UNICODE), $row['lead_id']]);
             $filled++;
         }
-        $pdo->prepare("INSERT INTO setting (skey, svalue) VALUES ('desc_backfill', ?)")->execute([(string)$filled]);
+        $pdo->prepare("DELETE FROM setting WHERE skey='desc_backfill'")->execute();
+        $pdo->prepare("INSERT INTO setting (skey, svalue) VALUES ('desc_backfill', ?)")
+            ->execute([DESC_BACKFILL . ':' . $filled]);
     } catch (\Throwable $e) {
         error_log('Polished CRM description backfill: ' . $e->getMessage());
     }

@@ -365,7 +365,7 @@
               "excludes": [
                 { "text": "domestic", "unless": ["act_office_domestic"] },
                 { "text": "office", "unless": ["act_office_domestic"] },
-                { "text": "supermarkets/shopping centres/leisure centres", "unless": ["act_supermarket"] }
+                { "text": "supermarkets/shopping centres/leisure centres", "unless": ["act_supermarket", "act_shop_cleaning"] }
               ]
             },
             {

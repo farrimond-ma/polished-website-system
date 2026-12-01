@@ -153,6 +153,37 @@ function schema_migrations(bool $sqlite): array {
     ];
 }
 
+/**
+ * Questionnaires answered before the description wrote itself.
+ *
+ * One pass, once, and only ever into a blank box: a description somebody typed is left exactly as
+ * it is. Written off its own setting rather than the schema version, because it changes answers
+ * rather than tables, and a failure here must not stop the CRM loading.
+ */
+function backfill_descriptions(PDO $pdo): void {
+    try {
+        $done = $pdo->query("SELECT svalue FROM setting WHERE skey='desc_backfill'")->fetchColumn();
+        if ($done) return;
+
+        $rows = $pdo->query("SELECT lead_id, q_data FROM leads WHERE q_data IS NOT NULL AND q_data <> ''")
+            ->fetchAll(PDO::FETCH_ASSOC);
+        $write = $pdo->prepare("UPDATE leads SET q_data = ? WHERE lead_id = ?");
+        $filled = 0;
+        foreach ($rows as $row) {
+            $data = json_decode((string)$row['q_data'], true);
+            if (!is_array($data)) continue;
+            if (trim((string)($data['business_description'] ?? '')) !== '') continue;
+            $after = q_fill_business_description($data);
+            if ($after === $data) continue;
+            $write->execute([json_encode($after, JSON_UNESCAPED_UNICODE), $row['lead_id']]);
+            $filled++;
+        }
+        $pdo->prepare("INSERT INTO setting (skey, svalue) VALUES ('desc_backfill', ?)")->execute([(string)$filled]);
+    } catch (\Throwable $e) {
+        error_log('Polished CRM description backfill: ' . $e->getMessage());
+    }
+}
+
 function ensure_schema(PDO $pdo, bool $sqlite): void {
     // setting may not exist yet on a brand-new database.
     $current = 0;
@@ -164,7 +195,7 @@ function ensure_schema(PDO $pdo, bool $sqlite): void {
     }
     $migrations = schema_migrations($sqlite);
     $latest = max(array_keys($migrations));
-    if ($current >= $latest) return;
+    if ($current >= $latest) { backfill_descriptions($pdo); return; }
 
     foreach ($migrations as $version => $statements) {
         if ($version <= $current) continue;
@@ -180,4 +211,5 @@ function ensure_schema(PDO $pdo, bool $sqlite): void {
         $pdo->prepare("DELETE FROM setting WHERE skey='schema_version'")->execute();
         $pdo->prepare("INSERT INTO setting (skey, svalue) VALUES ('schema_version', ?)")->execute([(string)$version]);
     }
+    backfill_descriptions($pdo);
 }

@@ -161,13 +161,28 @@
     return null;
   }
 
+  function pctOf(id) {
+    return parseFloat(String(data[id] ?? "").replace(/[^0-9.]/g, "")) || 0;
+  }
+
+  // An exclusion is nonsense in a description that lists the excluded work as an activity, so the
+  // schema says which activity cancels which exclusion. Whatever is left is still excluded.
+  function activityLabel(f) {
+    const base = String(f.base_label || "").trim();
+    if (!base || !Array.isArray(f.excludes)) return String(f.label || "").trim();
+    const left = f.excludes.filter((ex) => !(ex.unless || []).some((id) => pctOf(id) > 0)).map((ex) => ex.text);
+    if (!left.length) return base;
+    const last = left.pop();
+    return base + " \u2014 excluding " + (left.length ? left.join(", ") + " and " + last : last);
+  }
+
   function activityDescription() {
     const item = itemById(ACTIVITY_SPLIT);
     if (!item || !item.fields) return "";
     const picked = [];
     item.fields.forEach((f, i) => {
-      const pct = parseFloat(String(data[f.id] ?? "").replace(/[^0-9.]/g, ""));
-      if (pct > 0) picked.push({ pct, i, label: String(f.label || "").trim() });
+      const pct = pctOf(f.id);
+      if (pct > 0) picked.push({ pct, i, label: activityLabel(f) });
     });
     picked.sort((a, b) => b.pct - a.pct || a.i - b.i);
     return picked.length ? picked.map((p) => p.label.replace(/\.$/, "")).join(". ") + "." : "";

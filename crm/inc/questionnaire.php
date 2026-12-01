@@ -214,11 +214,38 @@ function q_activity_description(array $data): string {
         if (!is_scalar($raw)) continue;
         $pct = (float)preg_replace('/[^0-9.]/', '', (string)$raw);
         if ($pct <= 0) continue;
-        $picked[] = ['pct' => $pct, 'order' => $i, 'label' => trim((string)$f['label'])];
+        $picked[] = ['pct' => $pct, 'order' => $i, 'label' => q_activity_label($f, $data)];
     }
     usort($picked, fn($a, $b) => $b['pct'] <=> $a['pct'] ?: $a['order'] <=> $b['order']);
     if (!$picked) return '';
     return implode('. ', array_map(fn($p) => rtrim($p['label'], '.'), $picked)) . '.';
+}
+
+/**
+ * One activity's wording for a description, with any exclusion it contradicts taken out.
+ *
+ * "General cleaning ... excluding domestic, office and supermarkets" is the right question to ask,
+ * but it is nonsense in a description that also lists office and domestic cleaning. The schema
+ * says which other activity cancels which exclusion; whatever is left is still excluded and stays.
+ */
+function q_activity_label(array $field, array $data): string {
+    $has = function (array $ids) use ($data) {
+        foreach ($ids as $id) {
+            $v = $data[$id] ?? '';
+            if (is_scalar($v) && (float)preg_replace('/[^0-9.]/', '', (string)$v) > 0) return true;
+        }
+        return false;
+    };
+    $base = trim((string)($field['base_label'] ?? ''));
+    if ($base === '' || !is_array($field['excludes'] ?? null)) return trim((string)$field['label']);
+
+    $left = [];
+    foreach ($field['excludes'] as $ex) {
+        if (!$has((array)($ex['unless'] ?? []))) $left[] = (string)$ex['text'];
+    }
+    if (!$left) return $base;
+    $last = array_pop($left);
+    return $base . ' — excluding ' . ($left ? implode(', ', $left) . ' and ' . $last : $last);
 }
 
 /**

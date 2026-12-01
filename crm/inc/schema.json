@@ -360,7 +360,13 @@
           "fields": [
             {
               "id": "act_general_cleaning",
-              "label": "General cleaning (including industrial, builders cleans, carpet & upholstery cleaning and end of tenancy cleaning) — excluding domestic, office and supermarkets/shopping centres/leisure centres"
+              "label": "General cleaning (including industrial, builders cleans, carpet & upholstery cleaning and end of tenancy cleaning) — excluding domestic, office and supermarkets/shopping centres/leisure centres",
+              "base_label": "General cleaning (including industrial, builders cleans, carpet & upholstery cleaning and end of tenancy cleaning)",
+              "excludes": [
+                { "text": "domestic", "unless": ["act_office_domestic"] },
+                { "text": "office", "unless": ["act_office_domestic"] },
+                { "text": "supermarkets/shopping centres/leisure centres", "unless": ["act_supermarket"] }
+              ]
             },
             {
               "id": "act_aircraft_interior",

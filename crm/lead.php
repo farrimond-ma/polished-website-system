@@ -4,6 +4,11 @@ require_login();
 $pdo = db();
 $id = (int)param('id', 0);
 $lead = find_lead($id);
+// Opening the record is reading the reply, so the flag comes off. The note stays either way.
+if ($lead && !empty($lead['replied_at'])) {
+    touch_lead($id, ['replied_at' => null]);
+    $lead['replied_at'] = null;
+}
 if (!$lead) { flash('Record not found.'); redirect('leads.php'); }
 $list = record_list($lead);
 $word = record_word($lead);

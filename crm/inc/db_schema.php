@@ -108,6 +108,13 @@ function schema_migrations(bool $sqlite): array {
             // Which policy in the Cases tables this case is: cover, premiums, MTAs and documents.
             'ALTER TABLE leads ADD COLUMN policy_case_id ' . ($sqlite ? 'INTEGER NULL' : 'BIGINT NULL'),
         ],
+        13 => [
+            // A client's reply is the one part of the conversation we did not start, so it is the
+            // thing most worth seeing. Stamped when a reply arrives, cleared when somebody opens
+            // the record. Nothing else writes it, so it cannot drift.
+            'ALTER TABLE leads ADD COLUMN replied_at ' . $dt,
+            'CREATE INDEX idx_lead_replied ON leads (replied_at)',
+        ],
         12 => [
             // When staff reopen a submitted questionnaire it goes back to in progress. Knowing it
             // was reopened, rather than never finished, is the difference between chasing a client
@@ -208,6 +215,7 @@ function ensure_schema(PDO $pdo, bool $sqlite): void {
         $current = 0;
     }
     $migrations = schema_migrations($sqlite);
+    ksort($migrations);          // written in whatever order they were added; applied in order
     $latest = max(array_keys($migrations));
     if ($current >= $latest) { backfill_descriptions($pdo); return; }
 

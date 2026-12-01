@@ -11,6 +11,7 @@ $renewalsDue = $stat('SELECT COUNT(*) FROM leads WHERE is_case = 1 AND renewal_d
 $chasing = $stat('SELECT COUNT(*) FROM leads WHERE chasing = 1');
 $inProgress = $stat("SELECT COUNT(*) FROM leads WHERE q_status = 'in_progress'");
 $completed30 = $stat("SELECT COUNT(*) FROM leads WHERE q_status = 'submitted' AND q_submitted_at >= ?", [date('Y-m-d H:i:s', strtotime('-30 days'))]);
+$replies = unread_replies();
 
 $attention = needs_attention_leads();
 
@@ -26,6 +27,7 @@ layout_header('Dashboard');
 ?>
 <div class="page-head"><h1>Dashboard</h1><a class="btn" href="lead_edit.php">+ Add lead</a></div>
 <div class="kpis">
+  <?php if ($replies): ?><a class="kpi kpi-alert" href="leads.php?scope=all&amp;status=all&amp;replied=1"><strong><?= $replies ?></strong><span>Replied to us</span></a><?php endif; ?>
   <a class="kpi" href="leads.php?status=all"><strong><?= $newThisWeek ?></strong><span>New leads this week</span></a>
   <a class="kpi" href="cases.php?due=soon"><strong><?= $renewalsDue ?></strong><span>Renewals due (60 days)</span></a>
   <a class="kpi" href="leads.php?scope=all&amp;status=Questionnaire+Sent"><strong><?= $chasing ?></strong><span>Being chased automatically</span></a>
@@ -36,7 +38,8 @@ layout_header('Dashboard');
   <div class="col">
     <div class="card">
       <h2>Needs attention</h2>
-      <p class="hint">New enquiries not yet being chased, completed questionnaires ready to quote, and follow-ups that are due.</p>
+      <p class="hint">Clients who have written back, new enquiries not yet being chased, completed questionnaires
+        ready to quote, and follow-ups that are due.</p>
       <table class="grid small">
         <thead><tr><th>Lead or case</th><th>Status</th><th>Follow-up</th></tr></thead>
         <tbody>
@@ -44,7 +47,8 @@ layout_header('Dashboard');
         <?php foreach ($attention as $l): ?>
           <tr onclick="location.href='lead.php?id=<?= (int)$l['lead_id'] ?>'">
             <td><span class="mono"><?= e(lead_ref((int)$l['lead_id'])) ?></span> <?= e(lead_name($l)) ?><div class="sub"><?= e($l['company_name']) ?></div></td>
-            <td><span class="pill <?= status_class($l['status']) ?>"><?= e($l['status']) ?></span></td>
+            <td><span class="pill <?= status_class($l['status']) ?>"><?= e($l['status']) ?></span><?php
+              if (!empty($l['replied_at'])): ?> <span class="pill replied">Replied</span><?php endif; ?></td>
             <td class="<?= $l['next_follow_up'] && $l['next_follow_up'] < $today ? 'overdue' : '' ?>"><?= d($l['next_follow_up']) ?></td>
           </tr>
         <?php endforeach; ?>

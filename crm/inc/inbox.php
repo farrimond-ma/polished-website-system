@@ -319,7 +319,7 @@ function inbox_handle(array $msg, ?callable $classify = null): string {
     if ($match) {
         $id = (int)$match['lead_id'];
         add_note($id, inbox_note($msg, 'Read as: ' . (string)$read['summary']));
-        touch_lead($id, ['next_follow_up' => date('Y-m-d')]);
+        touch_lead($id, ['next_follow_up' => date('Y-m-d'), 'replied_at' => now()]);
         notify_team('Email from ' . lead_ref($id) . ' ' . lead_name($match), (string)$read['summary'] . "\n"
             . rtrim((string)cfg('crm_base_url', ''), '/') . '/lead.php?id=' . $id, $match['assigned_to'] ? (int)$match['assigned_to'] : null);
         return "noted on " . lead_ref($id) . ": $who";

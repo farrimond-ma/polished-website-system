@@ -7,6 +7,7 @@ $scope = param('scope') === 'all' ? 'all' : 'leads';   // 'all' also shows cases
 $status = (string)param('status', 'open');
 $q = trim((string)param('q', ''));
 $qs = (string)param('qs', '');
+$replied = param('replied') === '1';          // only those who have written back and not been read
 
 $counts = [];
 $scopeSql = $scope === 'all' ? '1=1' : 'is_case = 0';
@@ -22,13 +23,16 @@ if ($status === 'open') {
     $where[] = 'status = ?'; $args[] = $status;
 }
 if (in_array($qs, ['not_started', 'in_progress', 'submitted'], true)) { $where[] = 'q_status = ?'; $args[] = $qs; }
+if ($replied) $where[] = 'replied_at IS NOT NULL';
 if ($q !== '') {
     $id = parse_ref_search($q);
     $like = '%' . $q . '%';
     $where[] = '(lead_id = ? OR first_name LIKE ? OR last_name LIKE ? OR company_name LIKE ? OR email LIKE ? OR phone LIKE ?)';
     array_push($args, $id, $like, $like, $like, $like, $like);
 }
-$sql = 'SELECT * FROM leads' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY lead_id DESC LIMIT 500';
+// Unread replies first when that is what was asked for, newest of them at the top.
+$order = $replied ? 'replied_at DESC' : 'lead_id DESC';
+$sql = 'SELECT * FROM leads' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . " ORDER BY $order LIMIT 500";
 $st = $pdo->prepare($sql);
 $st->execute($args);
 $leads = $st->fetchAll();
@@ -77,7 +81,7 @@ layout_header('Leads');
       <td class="mono"><?= e(lead_ref((int)$l['lead_id'])) ?></td>
       <td><strong><?= e(trim($l['first_name'] . ' ' . $l['last_name'])) ?></strong><div class="sub"><?= e($l['email']) ?></div></td>
       <td><?= e($l['company_name']) ?><?= $scope === 'all' && !empty($l['is_case']) ? ' <span class="pill">Case</span>' : '' ?></td>
-      <td><span class="pill <?= status_class($l['status']) ?>"><?= e($l['status']) ?></span><?= $l['chasing'] ? " <span class='pill chasing'>Chasing " . (int)$l['auto_chase_count'] . "/3</span>" : '' ?><?= !empty($l['prefers_call']) ? " <span class='pill call'>Wants a call</span>" : '' ?></td>
+      <td><span class="pill <?= status_class($l['status']) ?>"><?= e($l['status']) ?></span><?= $l['chasing'] ? " <span class='pill chasing'>Chasing " . (int)$l['auto_chase_count'] . "/3</span>" : '' ?><?= !empty($l['prefers_call']) ? " <span class='pill call'>Wants a call</span>" : '' ?><?= !empty($l['replied_at']) ? " <span class='pill replied'>Replied</span>" : '' ?></td>
       <td><span class="pill <?= e(q_status_class_for($l)) ?>"><?= e(q_status_label_for($l)) ?></span></td>
       <td><?= e(user_name($l['assigned_to'] ? (int)$l['assigned_to'] : null)) ?></td>
       <td style="white-space:nowrap">

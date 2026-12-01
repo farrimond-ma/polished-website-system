@@ -639,12 +639,27 @@ function auto_chaseable_leads(int $window): array {
 /** Open leads that need a human: overdue follow-up, or chasing finished with no response. */
 function needs_attention_leads(): array {
     $terminal = implode(',', array_map(fn($s) => db()->quote($s), terminal_statuses()));
+    // A lead being chased is deliberately quiet: the automatic reminders are the follow-up, so it
+    // does not belong here. A reply changes that — somebody has written to us and the machine
+    // should stop being the only one answering — so it comes through whether chasing or not,
+    // and sorts above everything else.
     $st = db()->prepare("SELECT * FROM leads
-        WHERE status NOT IN ($terminal) AND chasing = 0
-          AND ((next_follow_up IS NOT NULL AND next_follow_up <= ?) OR status IN ('New Enquiry','Questionnaire Completed'))
-        ORDER BY COALESCE(next_follow_up, created_at) ASC LIMIT 50");
+        WHERE status NOT IN ($terminal)
+          AND (replied_at IS NOT NULL
+               OR (chasing = 0
+                   AND ((next_follow_up IS NOT NULL AND next_follow_up <= ?)
+                        OR status IN ('New Enquiry','Questionnaire Completed'))))
+        ORDER BY (CASE WHEN replied_at IS NULL THEN 1 ELSE 0 END),
+                 COALESCE(next_follow_up, created_at) ASC LIMIT 50");
     $st->execute([date('Y-m-d')]);
     return $st->fetchAll();
+}
+
+/** How many clients have written to us and not been looked at. */
+function unread_replies(): int {
+    $terminal = implode(',', array_map(fn($s) => db()->quote($s), terminal_statuses()));
+    return (int)db()->query("SELECT COUNT(*) FROM leads
+        WHERE replied_at IS NOT NULL AND status NOT IN ($terminal)")->fetchColumn();
 }
 
 /* ---------- JSON API helpers (website -> CRM) ---------- */

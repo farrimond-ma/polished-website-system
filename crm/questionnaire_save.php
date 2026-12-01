@@ -18,6 +18,11 @@ if ($hidden) $data['_hidden_sections'] = $hidden;
 $hiddenItems = $keep($incoming['_hidden_items'] ?? []);
 if ($hiddenItems) $data['_hidden_items'] = $hiddenItems;
 
+// q_sanitise keeps only schema keys, so carry the marker over or the description stops following
+// the split the moment staff save.
+if (is_string($incoming['_desc_auto'] ?? null)) $data['_desc_auto'] = mb_substr($incoming['_desc_auto'], 0, 4000);
+$data = q_fill_business_description($data);
+
 $me = (int)current_user()['user_id'];
 // Staff edits never change q_status on their own (merely opening the page applies schema
 // defaults and autosaves) — only the client starting, or an explicit "mark completed", does.

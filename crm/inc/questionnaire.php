@@ -200,6 +200,44 @@ function q_blank($v): bool {
  * standard PL extensions) are still recorded. A percent group only takes its defaults while every
  * field in it is empty, so a client who re-splits the percentages doesn't get 100% put back.
  */
+/**
+ * The business description written out of the activities they put a percentage against.
+ *
+ * Acturis wants the description to match the activities, and the activities are already there in
+ * the split, so typing it again is a chance to get it wrong. Biggest share first, because a
+ * description should lead with what they mostly do. Empty when nothing is split yet.
+ */
+function q_activity_description(array $data): string {
+    $picked = [];
+    foreach ((q_item('activity_split')['fields'] ?? []) as $i => $f) {
+        $raw = $data[$f['id']] ?? '';
+        if (!is_scalar($raw)) continue;
+        $pct = (float)preg_replace('/[^0-9.]/', '', (string)$raw);
+        if ($pct <= 0) continue;
+        $picked[] = ['pct' => $pct, 'order' => $i, 'label' => trim((string)$f['label'])];
+    }
+    usort($picked, fn($a, $b) => $b['pct'] <=> $a['pct'] ?: $a['order'] <=> $b['order']);
+    if (!$picked) return '';
+    return implode('. ', array_map(fn($p) => rtrim($p['label'], '.'), $picked)) . '.';
+}
+
+/**
+ * Keeps the business description in step with the split, until somebody writes their own.
+ *
+ * We remember what we last wrote (_desc_auto). While the field still says that, or says nothing,
+ * it follows the percentages. The moment anyone types over it, it is theirs and we leave it.
+ */
+function q_fill_business_description(array $data): array {
+    $auto = q_activity_description($data);
+    if ($auto === '') return $data;
+    $current = trim((string)($data['business_description'] ?? ''));
+    if ($current === '' || $current === trim((string)($data['_desc_auto'] ?? ''))) {
+        $data['business_description'] = $auto;
+        $data['_desc_auto'] = $auto;
+    }
+    return $data;
+}
+
 function q_apply_defaults(array $data): array {
     foreach (q_schema()['sections'] as $section) {
         foreach ($section['items'] as $it) {

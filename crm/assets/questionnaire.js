@@ -152,9 +152,42 @@
 
   // ---------------- change handling ----------------
 
+  // The business description follows the activity split until somebody writes their own. The
+  // server does the same on every save, so a client-filled split lands the same way.
+  const ACTIVITY_SPLIT = "activity_split", DESCRIPTION = "business_description", DESC_AUTO = "_desc_auto";
+
+  function itemById(id) {
+    for (const s of schema.sections) for (const it of s.items) if (it.id === id) return it;
+    return null;
+  }
+
+  function activityDescription() {
+    const item = itemById(ACTIVITY_SPLIT);
+    if (!item || !item.fields) return "";
+    const picked = [];
+    item.fields.forEach((f, i) => {
+      const pct = parseFloat(String(data[f.id] ?? "").replace(/[^0-9.]/g, ""));
+      if (pct > 0) picked.push({ pct, i, label: String(f.label || "").trim() });
+    });
+    picked.sort((a, b) => b.pct - a.pct || a.i - b.i);
+    return picked.length ? picked.map((p) => p.label.replace(/\.$/, "")).join(". ") + "." : "";
+  }
+
+  function refreshBusinessDescription() {
+    const auto = activityDescription();
+    if (!auto) return;
+    const current = String(data[DESCRIPTION] ?? "").trim();
+    if (current !== "" && current !== String(data[DESC_AUTO] ?? "").trim()) return; // theirs now
+    data[DESCRIPTION] = auto;
+    data[DESC_AUTO] = auto;
+    const box = document.getElementById("f_" + DESCRIPTION);
+    if (box && box.value !== auto) box.value = auto;
+  }
+
   function onFieldChange(id, value) {
     if (value === "" || value === null || value === undefined || value === false) delete data[id];
     else data[id] = value;
+    if (id !== DESCRIPTION) refreshBusinessDescription();
     refreshVisibility();
     refreshTotals();
     refreshNav();

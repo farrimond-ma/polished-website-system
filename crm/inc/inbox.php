@@ -281,31 +281,55 @@ function inbox_note(array $msg, string $verdict): string {
  * form does it. One we are unsure about is created and left alone, so somebody opens it, reads the
  * email on the record and presses the button themselves.
  */
-function inbox_handle(array $msg): string {
+/**
+ * The record this email belongs to, or null. An open lead wins over a case, so an existing client
+ * who also has a live enquiry still has their reply filed on that enquiry. The caller decides what
+ * to do with a case: this only finds it.
+ */
+function inbox_match(string $email): ?array {
+    if (trim($email) === '') return null;
+    $terminal = implode(',', array_map(fn($s) => db()->quote($s), terminal_statuses()));
+    $st = db()->prepare("SELECT * FROM leads WHERE email = ? AND is_case = 0 AND status NOT IN ($terminal)
+                         ORDER BY lead_id DESC LIMIT 1");
+    $st->execute([$email]);
+    if ($lead = $st->fetch()) return $lead;
+    $st = db()->prepare('SELECT * FROM leads WHERE email = ? AND is_case = 1 ORDER BY lead_id DESC LIMIT 1');
+    $st->execute([$email]);
+    return $st->fetch() ?: null;
+}
+
+function inbox_handle(array $msg, ?callable $classify = null): string {
     $who = $msg['from'] . ' "' . mb_substr($msg['subject'], 0, 60) . '"';
 
     if ($why = inbox_skip_reason($msg)) return "skipped ($why): $who";
 
-    $read = inbox_classify($msg);
+    // This is for leads. An existing client's mail is their account manager's, so we do not touch
+    // the case: no note, no follow-up, no nudge. It is still sat in the mailbox for a person.
+    $match = inbox_match($msg['from']);
+    if ($match && (int)$match['is_case'] === 1) {
+        return "an existing client (" . lead_ref((int)$match['lead_id']) . "), left alone: $who";
+    }
+
+    $read = $classify ? $classify($msg) : inbox_classify($msg);
     if (isset($read['error'])) return "could not read: $who - " . $read['error'];
+
+    // Already on the board: whatever they have written belongs on that record, whether or not it
+    // reads as a quote request. A reply to us is the commonest thing this mailbox gets, and
+    // dropping it would lose what a live client said.
+    if ($match) {
+        $id = (int)$match['lead_id'];
+        add_note($id, inbox_note($msg, 'Read as: ' . (string)$read['summary']));
+        touch_lead($id, ['next_follow_up' => date('Y-m-d')]);
+        notify_team('Email from ' . lead_ref($id) . ' ' . lead_name($match), (string)$read['summary'] . "\n"
+            . rtrim((string)cfg('crm_base_url', ''), '/') . '/lead.php?id=' . $id, $match['assigned_to'] ? (int)$match['assigned_to'] : null);
+        return "noted on " . lead_ref($id) . ": $who";
+    }
+
     if (empty($read['wants_quote'])) return "not a quote request: $who";
 
     $sure = !empty($read['sure']);
     $name = trim((string)$read['first_name'] . ' ' . (string)$read['last_name']) ?: $msg['from_name'];
     $parts = preg_split('/\s+/', $name, 2);
-
-    // Already on our books and still open: a note on that record, never a second one.
-    $terminal = implode(',', array_map(fn($s) => db()->quote($s), terminal_statuses()));
-    $st = db()->prepare("SELECT * FROM leads WHERE email = ? AND status NOT IN ($terminal) ORDER BY lead_id DESC LIMIT 1");
-    $st->execute([$msg['from']]);
-    if ($existing = $st->fetch()) {
-        $id = (int)$existing['lead_id'];
-        add_note($id, inbox_note($msg, 'Read as: ' . (string)$read['summary']));
-        touch_lead($id, ['next_follow_up' => date('Y-m-d')]);
-        notify_team('Email from ' . lead_ref($id) . ' ' . lead_name($existing), (string)$read['summary'] . "\n"
-            . rtrim((string)cfg('crm_base_url', ''), '/') . '/lead.php?id=' . $id, $existing['assigned_to'] ? (int)$existing['assigned_to'] : null);
-        return "noted on " . lead_ref($id) . ": $who";
-    }
 
     db()->prepare('INSERT INTO leads (status, first_name, last_name, company_name, email, phone, source, cover_interest,
             consent_text, consent_at, link_token, next_follow_up, created_at, updated_at)
@@ -342,7 +366,7 @@ function inbox_handle(array $msg): string {
  * A whole run. Pass $messages to work on a known set; leave it out to read the mailbox.
  * Our place is only moved on once a message has been dealt with, so a crash re-reads it.
  */
-function inbox_run(?array $messages = null): array {
+function inbox_run(?array $messages = null, ?callable $classify = null): array {
     $lines = [];
     if ($messages === null) {
         $fetched = inbox_fetch();
@@ -352,7 +376,7 @@ function inbox_run(?array $messages = null): array {
     }
     foreach ($messages as $msg) {
         try {
-            $lines[] = inbox_handle($msg);
+            $lines[] = inbox_handle($msg, $classify);
         } catch (\Throwable $e) {
             error_log('Polished CRM inbox: ' . $e->getMessage());
             $lines[] = 'failed on ' . ($msg['from'] ?? '?') . ': ' . $e->getMessage();

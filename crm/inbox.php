@@ -2,6 +2,10 @@
 /**
  * Reads hello@ and turns quote requests into leads.
  *
+ * Nothing happens until this is called, so the cron IS the switch: no cron, no reading. It needs
+ * no setting up beyond that, because the mailbox it reads is the one config.php already sends
+ * through. To stop it without touching the cron, put 'inbox' => ['enabled' => false] in config.php.
+ *
  * Wants a SiteGround cron every 15 minutes:
  *
  *   php /home/customer/www/crm.polished-insurance.co.uk/public_html/inbox.php

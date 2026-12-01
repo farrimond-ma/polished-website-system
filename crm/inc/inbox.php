@@ -27,7 +27,7 @@ function inbox_config(): array {
     $mail = config()['mail'] ?? [];
     $in = config()['inbox'] ?? [];
     return [
-        'enabled' => (bool)($in['enabled'] ?? false),
+        'enabled' => (bool)($in['enabled'] ?? true),
         'host' => (string)($in['host'] ?? ($mail['smtp_host'] ?? '')),
         'port' => (int)($in['port'] ?? 993),
         'user' => (string)($in['user'] ?? ($mail['smtp_user'] ?? '')),
@@ -40,9 +40,14 @@ function inbox_config(): array {
 /** Can we read mail at all on this server? */
 function inbox_ready(): array {
     $c = inbox_config();
-    if (!$c['enabled']) return [false, 'Reading the inbox is switched off ("inbox" => "enabled" in config.php).'];
-    if (!function_exists('imap_open')) return [false, 'This server\'s PHP has no IMAP extension, so the mailbox cannot be read.'];
-    if ($c['host'] === '' || $c['user'] === '' || $c['pass'] === '') return [false, 'The mailbox host, user or password is missing from config.php.'];
+    if (!$c['enabled']) return [false, 'Reading the inbox is switched off ("inbox" => "enabled" => false in config.php).'];
+    if (!function_exists('imap_open')) {
+        return [false, 'This server\'s PHP has no IMAP extension, so the mailbox cannot be read. '
+            . 'Turn it on in SiteGround Site Tools: Devs > PHP Manager > PHP Variables, or the extensions list.'];
+    }
+    if ($c['host'] === '' || $c['user'] === '' || $c['pass'] === '') {
+        return [false, 'There is no mailbox to read: config.php has no "mail" account and no "inbox" account.'];
+    }
     return [true, ''];
 }
 

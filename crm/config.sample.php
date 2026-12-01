@@ -34,13 +34,11 @@ return [
     // ---- reading completed questionnaires (Anthropic) ----
     // With no key the rule checks still run; only the written summary is switched off.
     // A review costs a fraction of a penny: one call per completed questionnaire.
-    // Reading hello@ for quote requests. Off until you turn it on, and off is harmless.
-    // Host, user and password default to the 'mail' block below, since it is the same mailbox.
-    'inbox' => [
-        'enabled' => false,
-        'port' => 993,
-        'folder' => 'INBOX',
-    ],
+    // Reading hello@ for quote requests. You do not need this block at all: the mailbox, user
+    // and password default to the 'mail' account below, since it is the same mailbox, and nothing
+    // is read until a cron calls inbox.php. Add it only to read a different mailbox or folder,
+    // or to stop it reading without removing the cron ('enabled' => false).
+    // 'inbox' => ['enabled' => true, 'port' => 993, 'folder' => 'INBOX'],
 
     'ai' => [
         'api_key' => 'CHANGE_ME',

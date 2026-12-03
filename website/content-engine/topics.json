@@ -541,13 +541,15 @@
   },
   {
     "id": "t047",
-    "status": "queued",
+    "status": "published",
     "title": "Does your cleaning equipment insurance cover theft from a van overnight?",
     "keyword": "tools stolen from van cleaning business",
     "coverSlug": "tools-and-equipment-insurance-for-cleaners",
     "angle": "Unpack the overnight vehicle theft conditions cleaners most often fall foul of — locked and immobilised clauses, garaged or off-street requirements, time restrictions, forcible entry, and cover for hired-in machines.",
     "addedAt": "2026-10-30",
-    "source": "ai"
+    "source": "ai",
+    "slug": "tools-stolen-from-van-cleaning-business",
+    "publishedAt": "2026-12-03T09:08:18.881Z"
   },
   {
     "id": "t048",

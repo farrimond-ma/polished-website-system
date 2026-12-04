@@ -553,13 +553,15 @@
   },
   {
     "id": "t048",
-    "status": "queued",
+    "status": "published",
     "title": "Insurance for jet washing near cars, windows and neighbouring property",
     "keyword": "pressure washing damage claim insurance",
     "coverSlug": "pressure-washing-insurance",
     "angle": "Focus on third-party damage: overspray onto vehicles, blown render and pointing, sealer and chemical staining, blocked drains from silt runoff — and how to survey and photograph before starting.",
     "addedAt": "2026-10-30",
-    "source": "ai"
+    "source": "ai",
+    "slug": "pressure-washing-damage-claim-insurance",
+    "publishedAt": "2026-12-04T15:56:11.831Z"
   },
   {
     "id": "t049",

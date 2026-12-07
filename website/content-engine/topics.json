@@ -565,13 +565,15 @@
   },
   {
     "id": "t049",
-    "status": "queued",
+    "status": "published",
     "title": "Gym, Leisure Centre and Swimming Pool Cleaning Insurance",
     "keyword": "gym cleaning insurance",
     "coverSlug": "commercial-cleaning-insurance",
     "angle": "Cover considerations for cleaning wet-side areas, changing rooms and gym equipment: chemical handling near pools, slip claims from members using facilities during cleaning, damage to expensive cardio machines, and the public liability limits leisure operators typically demand in their contracts.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "gym-leisure-centre-cleaning-insurance",
+    "publishedAt": "2026-12-07T20:50:55.326Z"
   },
   {
     "id": "t050",

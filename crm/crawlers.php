@@ -99,7 +99,8 @@ layout_header('Website readers');
     <div class="col">
       <div class="card">
         <h2>Pages they went to</h2>
-        <p class="hint">AI readers only. If the guides dominate this list, the content is doing its job.</p>
+        <p class="hint">AI readers only, pages only: images, stylesheets and robots.txt are left out, because
+          nobody was shown those. If the guides dominate this list, the content is doing its job.</p>
         <table class="grid small">
           <thead><tr><th>Page</th><th>Visits</th></tr></thead>
           <tbody>
@@ -112,6 +113,24 @@ layout_header('Website readers');
       </div>
     </div>
   </div>
+
+  <?php if ($report['by_missing']): ?>
+    <div class="card">
+      <h2>Pages they asked for and did not get</h2>
+      <p class="hint">An AI reader came for these and was answered with an error. Each one is an appearance
+        thrown away. Usually they are addresses from the old site that something still remembers, and the
+        fix is a redirect to wherever the page went.</p>
+      <table class="grid small">
+        <thead><tr><th>Page</th><th>Times</th></tr></thead>
+        <tbody>
+        <?php foreach (array_slice($report['by_missing'], 0, 25, true) as $path => $n): ?>
+          <tr><td class="mono" style="word-break:break-all"><?= e($path) ?></td>
+            <td><span class="pill replied"><?= number_format($n) ?></span></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
 
   <div class="card">
     <h2>What this is counted from</h2>

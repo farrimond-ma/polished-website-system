@@ -71,6 +71,11 @@ Options -Indexes -MultiViews
   RewriteRule ^contact/?$ https://www.polished-insurance.co.uk/get-a-quote [R=301,L]
   RewriteRule ^blog/?$ https://www.polished-insurance.co.uk/guides [R=301,L]
   RewriteRule ^blog/([a-z0-9-]+)/?$ https://www.polished-insurance.co.uk/guides/$1 [R=301,L]
+  # Still being asked for a year on, by AI assistants and search engines alike, and answered with
+  # a 404 until now: 167 such requests in the 30 days of logs the server keeps.
+  RewriteRule ^news/?$ https://www.polished-insurance.co.uk/guides [R=301,L]
+  RewriteRule ^news/([a-z0-9-]+)/?$ https://www.polished-insurance.co.uk/guides/$1 [R=301,L]
+  RewriteRule ^enquiry/?$ https://www.polished-insurance.co.uk/get-a-quote [R=301,L]
 
   # HTTPS + www canonical host
   RewriteCond %{HTTPS} !=on [OR]

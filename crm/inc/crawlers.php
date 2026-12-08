@@ -123,6 +123,12 @@ function crawler_where_we_looked(?string $home = null): array {
     return $out;
 }
 
+/** Whether a path is a page somebody could be shown, rather than a file the page needed. */
+function crawler_is_page(string $path): bool {
+    if (preg_match('/\.(webp|png|jpe?g|svg|gif|ico|css|js|mjs|woff2?|ttf|map|json|xml|txt)$/i', $path)) return false;
+    return !preg_match('~^/(assets|images|content|fonts)/~i', $path);
+}
+
 /** One line of a combined-format log, or null if it is not one. */
 function crawler_parse_line(string $line): ?array {
     // host - - [10/Nov/2026:04:12:33 +0000] "GET /path HTTP/1.1" 200 1234 "ref" "user agent"
@@ -160,7 +166,7 @@ function crawler_lines(string $file): Generator {
 function crawler_report(array $files, int $maxLines = 4000000): array {
     $r = [
         'files' => [], 'lines' => 0, 'parsed' => 0, 'bot_hits' => 0,
-        'by_bot' => [], 'by_month' => [], 'by_bot_month' => [], 'by_path' => [],
+        'by_bot' => [], 'by_month' => [], 'by_bot_month' => [], 'by_path' => [], 'by_missing' => [],
         'first' => null, 'last' => null, 'truncated' => false,
     ];
     foreach ($files as $file) {
@@ -185,13 +191,19 @@ function crawler_report(array $files, int $maxLines = 4000000): array {
             $r['by_bot_month'][$key][$month] = ($r['by_bot_month'][$key][$month] ?? 0) + 1;
             if ($bot['kind'] !== 'search') {
                 $path = strtok($row['path'], '?');
-                $r['by_path'][$path] = ($r['by_path'][$path] ?? 0) + 1;
+                if (crawler_is_page($path)) {
+                    // A page an AI reader asked for and did not get is a wasted appearance: it was
+                    // interested enough to come, and we answered with nothing.
+                    if ($row['status'] >= 400) $r['by_missing'][$path] = ($r['by_missing'][$path] ?? 0) + 1;
+                    else $r['by_path'][$path] = ($r['by_path'][$path] ?? 0) + 1;
+                }
             }
         }
         $r['files'][] = ['file' => $file, 'lines' => $r['lines'] - $before];
     }
     arsort($r['by_bot']);
     arsort($r['by_path']);
+    arsort($r['by_missing']);
     ksort($r['by_month']);
     return $r;
 }

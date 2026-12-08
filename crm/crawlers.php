@@ -122,11 +122,17 @@ layout_header('Website readers');
       Logs are rotated and deleted after a while, so the earliest month shown is usually where the logs start,
       not where the traffic started.
     </p>
+    <p class="hint">Both the website and the CRM keep logs on this account, so check the site column:
+      the CRM's own lines are staff using it, not visitors.</p>
     <table class="grid small">
-      <thead><tr><th>File</th><th>Lines</th></tr></thead>
+      <thead><tr><th>Site</th><th>File</th><th>Lines</th></tr></thead>
       <tbody>
       <?php foreach ($report['files'] as $f): ?>
-        <tr><td class="mono" style="word-break:break-all"><?= e($f['file']) ?></td><td><?= number_format($f['lines']) ?></td></tr>
+        <tr>
+          <td><?= e(crawler_site_of($f['file']) ?: '—') ?></td>
+          <td class="mono" style="word-break:break-all"><?= e(basename($f['file'])) ?></td>
+          <td><?= number_format($f['lines']) ?></td>
+        </tr>
       <?php endforeach; ?>
       </tbody>
     </table>

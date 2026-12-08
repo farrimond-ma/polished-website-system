@@ -71,20 +71,28 @@ function crawler_match(string $ua): ?array {
 function crawler_log_files(?string $home = null): array {
     $home = $home ?? (string)(getenv('HOME') ?: ($_SERVER['HOME'] ?? ''));
     if ($home === '') return [];
+    // SiteGround keeps one logs folder per domain, and does not put the word "access" in every
+    // name, so take everything in those folders and leave out only what is plainly not a hit log.
     $patterns = [
-        '/logs/*/*access*',
-        '/logs/*access*',
-        '/www/*/logs/*access*',
-        '/www/*/public_html/../logs/*access*',
+        '/www/*/logs/*',
+        '/logs/*/*',
+        '/logs/*',
         '/access-logs/*',
     ];
     $found = [];
     foreach ($patterns as $p) {
         foreach (glob($home . $p) ?: [] as $f) {
-            if (is_file($f) && is_readable($f)) $found[realpath($f) ?: $f] = true;
+            if (!is_file($f) || !is_readable($f) || filesize($f) === 0) continue;
+            if (preg_match('/(error|php_error|ssl_request|webstat)/i', basename($f))) continue;
+            $found[realpath($f) ?: $f] = true;
         }
     }
     return array_keys($found);
+}
+
+/** The site a log file belongs to, read off its path: .../www/<site>/logs/<file>. */
+function crawler_site_of(string $file): string {
+    return preg_match('~[/\\\\]www[/\\\\]([^/\\\\]+)[/\\\\]logs~', $file, $m) ? $m[1] : '';
 }
 
 /**
@@ -97,6 +105,10 @@ function crawler_where_we_looked(?string $home = null): array {
     $out = ['home' => $home, 'places' => []];
     $look = [$home, $home . '/logs', $home . '/www', '/home/customer/logs', '/var/log/apache2',
              dirname(__DIR__, 2), dirname(__DIR__, 3) . '/logs'];
+    foreach (glob($home . '/www/*') ?: [] as $site) {        // one logs folder per domain
+        $look[] = $site;
+        $look[] = $site . '/logs';
+    }
     foreach (array_unique($look) as $dir) {
         $row = ['path' => $dir, 'exists' => is_dir($dir), 'readable' => is_dir($dir) && is_readable($dir), 'entries' => []];
         if ($row['readable']) {

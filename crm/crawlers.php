@@ -23,6 +23,24 @@ layout_header('Website readers');
       On SiteGround the logs are normally under <span class="mono">~/logs/</span>. If they are somewhere else,
       tell me the path and I will point this at it. Running this page on a PC rather than the server will
       always land here, because the logs only exist on the server.</p>
+    <h2 class="mt">Where it looked</h2>
+    <p class="hint">So the right path can be read off this rather than guessed at again.</p>
+    <?php $look = crawler_where_we_looked(); ?>
+    <table class="grid small">
+      <thead><tr><th>Folder</th><th>There?</th><th>What is in it</th></tr></thead>
+      <tbody>
+      <?php foreach ($look['places'] as $p): ?>
+        <tr>
+          <td class="mono" style="word-break:break-all"><?= e($p['path']) ?></td>
+          <td><?= $p['exists'] ? ($p['readable'] ? 'yes' : 'no permission') : 'no' ?></td>
+          <td class="sub" style="word-break:break-all"><?php
+            if (!$p['entries']) { echo $p['readable'] ? '(empty)' : '—'; }
+            else { echo e(implode(', ', array_map(fn($x) => $x['name'] . ($x['dir'] ? '/' : ''), $p['entries']))); }
+          ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
   </div>
 <?php else: ?>
 

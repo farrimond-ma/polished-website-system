@@ -87,6 +87,30 @@ function crawler_log_files(?string $home = null): array {
     return array_keys($found);
 }
 
+/**
+ * What is actually on disk where the logs ought to be. Guessing a second path is no better than
+ * guessing the first, so when nothing is found this says what it looked at and what it saw, and
+ * the right path can be read off it.
+ */
+function crawler_where_we_looked(?string $home = null): array {
+    $home = $home ?? (string)(getenv('HOME') ?: ($_SERVER['HOME'] ?? ''));
+    $out = ['home' => $home, 'places' => []];
+    $look = [$home, $home . '/logs', $home . '/www', '/home/customer/logs', '/var/log/apache2',
+             dirname(__DIR__, 2), dirname(__DIR__, 3) . '/logs'];
+    foreach (array_unique($look) as $dir) {
+        $row = ['path' => $dir, 'exists' => is_dir($dir), 'readable' => is_dir($dir) && is_readable($dir), 'entries' => []];
+        if ($row['readable']) {
+            foreach (array_slice(array_diff(scandir($dir) ?: [], ['.', '..']), 0, 40) as $e) {
+                $full = $dir . '/' . $e;
+                $row['entries'][] = ['name' => $e, 'dir' => is_dir($full),
+                                     'size' => is_file($full) ? (int)@filesize($full) : null];
+            }
+        }
+        $out['places'][] = $row;
+    }
+    return $out;
+}
+
 /** One line of a combined-format log, or null if it is not one. */
 function crawler_parse_line(string $line): ?array {
     // host - - [10/Nov/2026:04:12:33 +0000] "GET /path HTTP/1.1" 200 1234 "ref" "user agent"

@@ -63,6 +63,10 @@ const Footer = () => (
           Cover is subject to the terms, conditions and exclusions of the policy, and to insurer acceptance.
         </p>
         <p>&copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.</p>
+        <p className="footer-credit">
+          Website created by{' '}
+          <a href="https://www.integrate-tech.co.uk" target="_blank" rel="noopener noreferrer">Integrate Tech</a>
+        </p>
       </div>
     </div>
   </footer>

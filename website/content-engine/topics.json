@@ -577,13 +577,15 @@
   },
   {
     "id": "t050",
-    "status": "queued",
+    "status": "published",
     "title": "Pub, Restaurant and Hospitality Cleaning Insurance Explained",
     "keyword": "restaurant cleaning insurance",
     "coverSlug": "commercial-cleaning-insurance",
     "angle": "What cleaning firms working in pubs, restaurants and cafes need: cover for damage to bar fittings and glassware, early-morning access and alarm responsibilities, stock and till areas, food hygiene expectations, and how liability is split between the cleaner and the venue.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "restaurant-cleaning-insurance-hospitality-venues",
+    "publishedAt": "2026-12-09T22:32:04.946Z"
   },
   {
     "id": "t051",

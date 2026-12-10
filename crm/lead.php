@@ -196,10 +196,17 @@ $tasks->execute([$id]);
 $tasks = $tasks->fetchAll();
 
 $qData = q_lead_data($lead);
-$hiddenSections = array_values(array_filter((array)($qData['_hidden_sections'] ?? []), 'is_string'));
+$hiddenSections = q_hidden_sections_for($qData);
 $hiddenItems = array_values(array_filter((array)($qData['_hidden_items'] ?? []), 'is_string'));
-$sectionsAll = count(q_client_schema([])['sections'] ?? []);
-$sectionsShown = count(q_client_schema($hiddenSections, $hiddenItems)['sections'] ?? []);
+$shownSections = q_shown_sections_for($qData);
+// The total is every page a client could be asked, the optional ones included, or asking for one
+// would push the figure past its own total.
+$sectionsAll = count(q_client_schema([], [], q_default_hidden_sections())['sections'] ?? []);
+$sectionsShown = count(q_client_schema($hiddenSections, $hiddenItems, $shownSections)['sections'] ?? []);
+// Two different things, and saying so matters: pages we switched off, and pages nobody is asked
+// unless we ask for them.
+$staffHidden = array_values(array_diff($hiddenSections, q_default_hidden_sections()));
+$notAsked = array_values(array_diff(q_default_hidden_sections(), $shownSections));
 
 $isCase = !empty($lead['is_case']);
 $policy = $isCase ? policy_for_case($lead['policy_case_id'] ? (int)$lead['policy_case_id'] : null) : null;
@@ -374,8 +381,10 @@ layout_header(lead_ref($id) . ' ' . lead_name($lead));
         $offForAll = count(q_globally_hidden());
         if ($hiddenItems): ?>, with <?= count($hiddenItems) ?> question(s) skipped for this client<?php endif;
         if ($offForAll): ?> (<?= $offForAll ?> question(s) are switched off for everyone)<?php endif;
-        if ($hiddenSections): ?> — <?= count($hiddenSections) ?> hidden: <?= e(implode(', ', array_map('q_section_title', $hiddenSections))) ?><?php
-        endif; ?>. Open the questionnaire to hide a page you do not need for this client
+        if ($staffHidden): ?> — <?= count($staffHidden) ?> hidden: <?= e(implode(', ', array_map('q_section_title', $staffHidden))) ?><?php
+        endif; ?>.<?php
+        if ($notAsked): ?> Not asked unless you ask for it: <?= e(implode(', ', array_map('q_section_title', $notAsked))) ?>.<?php endif;
+        ?> Open the questionnaire to hide a page you do not need, or to ask for one of those
         <?= $lead['q_status'] === 'not_started' ? ' — worth doing before you send the link.' : '.' ?></p>
       <div class="btn-row">
         <a class="btn" href="questionnaire.php?id=<?= $id ?>">Open full questionnaire</a>

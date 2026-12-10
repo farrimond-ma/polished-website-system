@@ -21,9 +21,10 @@ if (!$lead) json_out(['ok' => false, 'error' => 'This link is not valid. Please 
 
 $leadId = (int)$lead['lead_id'];
 $stored = q_lead_data($lead);
-$hidden = array_values(array_filter((array)($stored['_hidden_sections'] ?? []), 'is_string'));
+$hidden = q_hidden_sections_for($stored);
 $hiddenItems = array_values(array_filter((array)($stored['_hidden_items'] ?? []), 'is_string'));
-$clientKeys = q_client_keys($hidden, $hiddenItems);
+$shown = q_shown_sections_for($stored);
+$clientKeys = q_client_keys($hidden, $hiddenItems, $shown);
 $submitted = $lead['q_status'] === 'submitted';
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -36,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'submitted_at' => $lead['q_submitted_at'],
         'prefilled' => array_keys(array_intersect_key(q_prefill_from_lead($lead), $clientKeys)),
         'currentCover' => q_current_cover($stored),
-        'schema' => q_client_schema($hidden, $hiddenItems),
+        'schema' => q_client_schema($hidden, $hiddenItems, $shown),
         'data' => (object)$data,
     ]);
 }
@@ -71,7 +72,7 @@ if ($action !== 'submit') {
 }
 
 // ---- submit ----
-$missing = q_missing_required($merged, true, $hidden, $hiddenItems);
+$missing = q_missing_required($merged, true, $hidden, $hiddenItems, $shown);
 if ($missing) {
     touch_lead($leadId, $fields);
     json_out(['ok' => false, 'error' => 'Some required questions are still unanswered.', 'missing' => $missing], 422);

@@ -1213,6 +1213,7 @@
     {
       "id": "other_covers_needed",
       "title": "Other Covers You May Need",
+      "clientHidden": true,
       "description": "Tell us which of these you would like us to quote for. We only ask more about the ones you say yes to.",
       "items": [
         {
@@ -1598,6 +1599,7 @@
     {
       "id": "professional_indemnity",
       "title": "Professional Indemnity",
+      "clientHidden": true,
       "items": [
         {
           "id": "pi_limit",

@@ -32,6 +32,17 @@
   // Stored inside the case data under a reserved key so it travels with the record.
   const hiddenSections = new Set(data._hidden_sections || []);
 
+  // Sections the schema marks clientHidden work the other way round: nobody is asked them unless
+  // staff have switched them on for this client. Most clients should never meet these, so the
+  // default is off and the decision is ours, per record.
+  const shownSections = new Set(data._shown_sections || []);
+  const offByDefault = (id) => {
+    const s = schema.sections.find((x) => x.id === id);
+    return !!(s && s.clientHidden);
+  };
+  // One answer to "does the client see this page", used everywhere below.
+  const sectionOffForClient = (id) => (offByDefault(id) ? !shownSections.has(id) : hiddenSections.has(id));
+
   // Single questions staff have decided not to ask THIS client, and the ones switched off for
   // everyone on the Questions page. Neither deletes an answer: staff still see the question here.
   const hiddenItems = new Set(data._hidden_items || []);
@@ -46,6 +57,8 @@
   function persistHiddenSections() {
     if (hiddenSections.size) data._hidden_sections = Array.from(hiddenSections);
     else delete data._hidden_sections;
+    if (shownSections.size) data._shown_sections = Array.from(shownSections);
+    else delete data._shown_sections;
     scheduleSave();
   }
 
@@ -469,6 +482,9 @@
     return btn;
   }
 
+  // Which section is being rendered right now, and whether we have asked the client for it.
+  let renderingAsked = false;
+
   function makeBadge(item) {
     if (mode !== "staff") return null;
     if (item.client === false) {
@@ -477,7 +493,7 @@
     if (item.acturis !== false) {
       return el("span", { class: "qbadge qbadge-acturis", title: "Captured by Acturis — the client is asked this", text: "Acturis" });
     }
-    if (item.client === true) {
+    if (item.client === true || renderingAsked) {
       return el("span", { class: "qbadge qbadge-client", title: "Extra question the client is also asked", text: "Extra · client" });
     }
     return el("span", { class: "qbadge qbadge-extra", title: "Staff only — the client never sees this", text: "Staff only" });
@@ -489,10 +505,15 @@
   // Hidden from the client invite form: anything flagged client:false, or an Extra (non-Acturis)
   // question unless it's been explicitly marked to show on the client form (item.client === true).
   // Mirrors q_hidden_from_client() in inc/questionnaire.php.
-  function hideFromClient(item) { return item.client === false || (isExtra(item) && item.client !== true); }
+  function hideFromClient(item, askedSection) {
+    if (item.client === false) return true;              // ours whatever happens
+    if (askedSection) return false;                      // page asked for: the whole page goes
+    return isExtra(item) && item.client !== true;
+  }
   function isInput(item) { const t = item.type; return t && t !== "heading" && t !== "note"; }
   function sectionHasClientItems(section) {
-    return section.items.some((it) => isInput(it) && !hideFromClient(it));
+    const asked = shownSections.has(section.id);
+    return section.items.some((it) => isInput(it) && !hideFromClient(it, asked));
   }
   // Public form: a question/section is hidden if the admin unticked it.
   function isPublicHidden(item) { return item.id && publicHidden.has(item.id); }
@@ -532,7 +553,7 @@
     }
     if (t === "percent_group") {
       const pg = renderPercentGroup(item);
-      if (mode === "staff" && hideFromClient(item)) pg.classList.add("extra-field");
+      if (mode === "staff" && hideFromClient(item, renderingAsked)) pg.classList.add("extra-field");
       if (item.showIf) conditionalItems.push({ node: pg, item });
       return pg;
     }
@@ -568,7 +589,7 @@
       if (item.help) field.appendChild(el("div", { class: "help", text: item.help }));
     }
 
-    if (mode === "staff" && hideFromClient(item)) field.classList.add("extra-field");
+    if (mode === "staff" && hideFromClient(item, renderingAsked)) field.classList.add("extra-field");
     if (item.showIf) conditionalItems.push({ node: field, item });
     return field;
   }
@@ -582,7 +603,8 @@
   function sectionApplies(i) {
     const section = sectionMeta[i];
     if (!section) return false;
-    if (hiddenSections.has(section.id) && mode !== "staff") return false;
+    if (sectionOffForClient(section.id) && mode !== "staff") return false;
+    if (shownSections.has(section.id)) return true;
     return mode === "staff" || conditionMet(section.showIf);
   }
 
@@ -697,7 +719,7 @@
     //  - public: drop admin-hidden sections and sections with no visible questions
     let sections = schema.sections;
     if (mode === "client") {
-      sections = sections.filter((s) => !hiddenSections.has(s.id) && sectionHasClientItems(s));
+      sections = sections.filter((s) => !sectionOffForClient(s.id) && sectionHasClientItems(s));
     } else if (mode === "public") {
       sections = sections.filter((s) => sectionHasPublicItems(s));
     }
@@ -716,23 +738,39 @@
         const head = el("div", { class: "section-head" });
         head.appendChild(el("h2", { text: section.title }));
         const toggle = el("button", { type: "button", class: "btn small toggle-hide" });
+        const byDefault = offByDefault(section.id);
         const banner = el("div", {
           class: "form-note hide-banner",
-          text: "This page is hidden from the client — they will not see it or be asked to complete it. Anything already entered here is kept.",
+          text: byDefault
+            ? "This page is not asked of clients unless you ask for it. They will not see it. Anything entered here is kept, and is yours to fill in on their behalf."
+            : "This page is hidden from the client — they will not see it or be asked to complete it. Anything already entered here is kept.",
         });
         const paint = () => {
-          const off = hiddenSections.has(section.id);
-          toggle.textContent = off ? "Hidden from client — click to include" : "Included for client — click to hide";
+          const off = sectionOffForClient(section.id);
+          toggle.textContent = off
+            ? (byDefault ? "Not asked of this client — click to ask them" : "Hidden from client — click to include")
+            : (byDefault ? "Being asked of this client — click to stop" : "Included for client — click to hide");
           toggle.classList.toggle("is-off", off);
           card.classList.toggle("section-off", off);
           link.classList.toggle("off", off);
           banner.style.display = off ? "" : "none";
         };
-        toggle.addEventListener("click", () => {
-          if (hiddenSections.has(section.id)) hiddenSections.delete(section.id);
-          else hiddenSections.add(section.id);
+        toggle.addEventListener("click", async () => {
+          // One set holds the pages kept FROM the client, the other the pages given TO them, so
+          // either way the click is the same thing: flip this page's membership of its own set.
+          const set = byDefault ? shownSections : hiddenSections;
+          if (set.has(section.id)) set.delete(section.id);
+          else set.add(section.id);
           persistHiddenSections();
           paint();
+          if (!byDefault) return;      // ordinary page: the banner and greying already say it all
+          toggle.disabled = true;
+          clearTimeout(saveTimer);
+          await doSave();
+          // Only reload on a clean save, or the click is lost along with the unsaved change.
+          if (dirty) { toggle.disabled = false; return; }
+          location.hash = "#sec_" + section.id;
+          location.reload();
         });
         head.appendChild(toggle);
         card.appendChild(head);
@@ -742,7 +780,7 @@
         card.appendChild(el("h2", { text: section.title }));
       }
 
-      if (section.showIf) {
+      if (section.showIf && !shownSections.has(section.id)) {
         const naBanner = el("div", {
           class: "form-note na-banner",
           text: "Not applicable based on the answers so far — the client skips this page.",
@@ -751,10 +789,12 @@
         conditionalSections.push({ banner: naBanner, link, section });
       }
       if (section.description) card.appendChild(el("p", { class: "section-desc", text: section.description }));
+      renderingAsked = shownSections.has(section.id);
       let items = section.items;
-      if (mode === "client") items = cleanupHeadings(section.items.filter((it) => !hideFromClient(it)));
+      if (mode === "client") items = cleanupHeadings(section.items.filter((it) => !hideFromClient(it, renderingAsked)));
       else if (mode === "public") items = cleanupHeadings(section.items.filter((it) => !isPublicHidden(it)));
       items.forEach((item) => card.appendChild(renderItem(item)));
+      renderingAsked = false;
       root.appendChild(card);
       sectionMeta.push(section);
       sectionCards.push(card);
@@ -799,10 +839,10 @@
   function validate() {
     const problems = [];
     sectionMeta.forEach((section, pageIdx) => {
-      if (hiddenSections.has(section.id)) return; // staff marked as not needed
+      if (sectionOffForClient(section.id)) return; // not being asked of this client
       if (!conditionMet(section.showIf)) return;    // page does not apply to this client
       for (const item of section.items) {
-        if (mode === "client" && hideFromClient(item)) continue;  // Extra questions are hidden from clients
+        if (mode === "client" && hideFromClient(item, shownSections.has(section.id))) continue;
         if (mode === "public" && isPublicHidden(item)) continue; // admin hid this from the public form
         if (item.type === "percent_group" && item.mustTotal) {
           const total = Math.round(item.fields.reduce((s, f) => s + numVal(f.id), 0) * 100) / 100;
@@ -923,4 +963,11 @@
   }
 
   build();
+
+  // Land on the page named in the address, so a reload returns staff where they were.
+  const wanted = (location.hash || "").replace(/^#sec_/, "");
+  if (wanted) {
+    const at = sectionMeta.findIndex((s) => s.id === wanted);
+    if (at >= 0) gotoPage(at);
+  }
 })();

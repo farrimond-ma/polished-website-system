@@ -15,6 +15,8 @@ $data = q_sanitise($incoming); // staff may write every known key
 $keep = fn($list) => array_values(array_filter((array)$list, fn($s) => is_string($s) && preg_match('/^[a-z0-9_]+$/', $s)));
 $hidden = $keep($incoming['_hidden_sections'] ?? []);
 if ($hidden) $data['_hidden_sections'] = $hidden;
+$shown = $keep($incoming['_shown_sections'] ?? []);
+if ($shown) $data['_shown_sections'] = $shown;
 $hiddenItems = $keep($incoming['_hidden_items'] ?? []);
 if ($hiddenItems) $data['_hidden_items'] = $hiddenItems;
 

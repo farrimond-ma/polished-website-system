@@ -96,14 +96,23 @@ function q_set_globally_hidden(array $ids): void {
  * Questions switched off for everyone are dropped as well. Nothing here deletes an answer: a
  * hidden question keeps whatever it holds, and staff still see it.
  */
-function q_client_schema(array $hiddenSections = [], array $hiddenItems = []): array {
+function q_client_schema(array $hiddenSections = [], array $hiddenItems = [], array $shownSections = []): array {
     $schema = q_schema();
     $off = array_merge(q_globally_hidden(), $hiddenItems);
     $out = ['title' => $schema['title'] ?? '', 'intro' => $schema['intro'] ?? '', 'sections' => []];
     foreach ($schema['sections'] as $section) {
         if (in_array($section['id'], $hiddenSections, true)) continue;
+        // A page staff have asked for is put to the client whole. Its questions are marked as ours
+        // only because nobody is asked them by default; being asked for is that decision reversed.
+        // An outright client:false stays ours either way - that is a question about the client, not
+        // one for them.
+        $asked = in_array($section['id'], $shownSections, true);
         $items = array_values(array_filter($section['items'], fn($it) =>
-            !q_hidden_from_client($it) && !in_array($it['id'] ?? '', $off, true)));
+            !(($it['client'] ?? null) === false)
+            && ($asked || !q_hidden_from_client($it))
+            && !in_array($it['id'] ?? '', $off, true)));
+        // Staff asking for the page is the decision; it does not also have to pass its own test.
+        if ($asked) unset($section['showIf']);
         // drop headings left with no question beneath them
         $clean = [];
         foreach ($items as $i => $it) {
@@ -127,10 +136,52 @@ function q_client_schema(array $hiddenSections = [], array $hiddenItems = []): a
     return $out;
 }
 
+/**
+ * The sections the client must not see, for one record. Two kinds, and they work opposite ways:
+ *
+ *  - an ordinary section is asked unless staff have switched it off (_hidden_sections);
+ *  - a section marked "clientHidden" in the schema is NOT asked unless staff have switched it ON
+ *    for this client (_shown_sections). These are the ones most clients should never meet, and
+ *    leaving them in by default was asking everybody questions meant for a few.
+ *
+ * Everything that needs to know goes through here, so staff, the website and the progress count
+ * cannot drift apart.
+ */
+function q_hidden_sections_for(array $data): array {
+    $strings = fn($v) => array_values(array_filter((array)$v, 'is_string'));
+    $hidden = $strings($data['_hidden_sections'] ?? []);
+    $shown = $strings($data['_shown_sections'] ?? []);
+    foreach (q_schema()['sections'] as $section) {
+        $id = (string)($section['id'] ?? '');
+        if ($id !== '' && ($section['clientHidden'] ?? false) === true && !in_array($id, $shown, true)) {
+            $hidden[] = $id;
+        }
+    }
+    return array_values(array_unique($hidden));
+}
+
+/**
+ * The default-off sections staff have asked this client to complete. Only ids that are actually
+ * marked off-by-default count, so a stale id left in the record cannot switch on an ordinary page.
+ */
+function q_shown_sections_for(array $data): array {
+    $shown = array_values(array_filter((array)($data['_shown_sections'] ?? []), 'is_string'));
+    return array_values(array_intersect($shown, q_default_hidden_sections()));
+}
+
+/** Sections that are off by default, so the staff page can say so rather than just showing a toggle. */
+function q_default_hidden_sections(): array {
+    $ids = [];
+    foreach (q_schema()['sections'] as $section) {
+        if (($section['clientHidden'] ?? false) === true) $ids[] = (string)($section['id'] ?? '');
+    }
+    return array_values(array_filter($ids));
+}
+
 /** Keys the client is allowed to read and write. */
-function q_client_keys(array $hiddenSections = [], array $hiddenItems = []): array {
+function q_client_keys(array $hiddenSections = [], array $hiddenItems = [], array $shownSections = []): array {
     $keys = [];
-    foreach (q_client_schema($hiddenSections, $hiddenItems)['sections'] as $section) {
+    foreach (q_client_schema($hiddenSections, $hiddenItems, $shownSections)['sections'] as $section) {
         foreach ($section['items'] as $it) {
             foreach (q_item_keys($it) as $k) $keys[$k] = true;
         }
@@ -434,7 +485,7 @@ function q_sanitise(array $incoming, ?array $allowed = null): array {
     $out = [];
     foreach ($incoming as $k => $v) {
         // Staff-only keys, each handled where it is set rather than written by a client.
-        if (in_array($k, ['_hidden_sections', '_hidden_items', '_current_cover', '_review'], true)) continue;
+        if (in_array($k, ['_hidden_sections', '_shown_sections', '_hidden_items', '_current_cover', '_review'], true)) continue;
         if (!isset($types[$k])) continue;
         if ($allowed !== null && !isset($allowed[$k])) continue;
         $type = $types[$k];
@@ -464,8 +515,8 @@ function q_sanitise(array $incoming, ?array $allowed = null): array {
 }
 
 /** Visible required questions still unanswered (client scope), for server-side submit checks. */
-function q_missing_required(array $data, bool $clientScope, array $hiddenSections = [], array $hiddenItems = []): array {
-    $schema = $clientScope ? q_client_schema($hiddenSections, $hiddenItems) : q_schema();
+function q_missing_required(array $data, bool $clientScope, array $hiddenSections = [], array $hiddenItems = [], array $shownSections = []): array {
+    $schema = $clientScope ? q_client_schema($hiddenSections, $hiddenItems, $shownSections) : q_schema();
     $missing = [];
     foreach ($schema['sections'] as $section) {
         if (in_array($section['id'], $hiddenSections, true)) continue;
@@ -524,10 +575,10 @@ function q_display_value(array $item, $value): string {
 /** Progress for the lead page: answered / total visible client questions. */
 function q_progress(array $lead): array {
     $data = q_lead_data($lead);
-    $hidden = $data['_hidden_sections'] ?? [];
+    $hidden = q_hidden_sections_for($data);
     $hiddenItems = $data['_hidden_items'] ?? [];
     $total = 0; $answered = 0;
-    foreach (q_client_schema($hidden, $hiddenItems)['sections'] as $section) {
+    foreach (q_client_schema($hidden, $hiddenItems, q_shown_sections_for($data))['sections'] as $section) {
         if (!q_condition_met($section['showIf'] ?? null, $data)) continue;
         foreach ($section['items'] as $it) {
             if (!q_is_input($it) || !q_condition_met($it['showIf'] ?? null, $data)) continue;

@@ -589,23 +589,26 @@
   },
   {
     "id": "t051",
-    "status": "queued",
+    "status": "skipped",
     "title": "Cleaning Tenders and PQQs: The Insurance Evidence Buyers Ask For",
     "keyword": "cleaning tender insurance requirements",
     "coverSlug": "contract-cleaners-insurance",
     "angle": "A practical walkthrough of the insurance sections in cleaning tenders and pre-qualification questionnaires, which certificates and limits are usually requested, how to answer indemnity wording questions, and what to do when a tender demands cover you don't yet hold.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "note": "Overlaps /guides/public-liability-limit-cleaning-contract"
   },
   {
     "id": "t052",
-    "status": "queued",
+    "status": "published",
     "title": "Communal Area Cleaning Insurance for Blocks of Flats and Managing Agents",
     "keyword": "communal area cleaning insurance",
     "coverSlug": "contract-cleaners-insurance",
     "angle": "Risks specific to stairwells, lobbies and bin stores in residential blocks: resident slip claims, damage to lifts and intercoms, fire door and escape route obligations, and the indemnity levels managing agents usually write into cleaning contracts.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "communal-area-cleaning-insurance-blocks-flats",
+    "publishedAt": "2026-12-12T00:27:45.554Z"
   },
   {
     "id": "t053",

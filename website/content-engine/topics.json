@@ -612,13 +612,15 @@
   },
   {
     "id": "t053",
-    "status": "queued",
+    "status": "published",
     "title": "TUPE and Taking Over an Existing Cleaning Contract: Insurance Implications",
     "keyword": "TUPE cleaning contract insurance",
     "coverSlug": "contract-cleaners-insurance",
     "angle": "What changes on your policy when staff transfer to you with a contract win: employers' liability for inherited employees, declaring new wage rolls and sites mid-term, liability for incidents that happened under the outgoing contractor, and run-off considerations when you lose a contract.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "tupe-cleaning-contract-insurance",
+    "publishedAt": "2026-12-15T03:48:09.034Z"
   },
   {
     "id": "t054",

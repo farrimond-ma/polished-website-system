@@ -624,13 +624,15 @@
   },
   {
     "id": "t054",
-    "status": "queued",
+    "status": "published",
     "title": "Using a Client's Own Vacuum and Products: Who Pays When It Breaks?",
     "keyword": "cleaner damaged client's vacuum",
     "coverSlug": "domestic-cleaners-insurance",
     "angle": "How liability works when domestic cleaners use equipment and chemicals supplied by the householder, where public liability responds and where it may not, the role of the goods in your care clause, and how to word your terms to limit disputes over worn-out machines.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "cleaner-damaged-clients-vacuum",
+    "publishedAt": "2026-12-16T18:02:10.154Z"
   },
   {
     "id": "t055",

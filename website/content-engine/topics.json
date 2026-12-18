@@ -636,13 +636,15 @@
   },
   {
     "id": "t055",
-    "status": "queued",
+    "status": "published",
     "title": "Self-Employed Cleaners Working Through an Agency or App: Do You Need Your Own Insurance?",
     "keyword": "self employed cleaner agency insurance",
     "coverSlug": "domestic-cleaners-insurance",
     "angle": "Explains why agency or platform cover is often limited or non-existent for self-employed cleaners, how to check what the agency's policy actually protects, and why holding your own public liability keeps you working if you take private clients alongside platform jobs.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "self-employed-cleaner-agency-insurance",
+    "publishedAt": "2026-12-18T13:49:33.230Z"
   },
   {
     "id": "t056",
@@ -692,6 +694,126 @@
     "coverSlug": "specialist-cleaning-insurance",
     "angle": "Cover for clearance and deep cleaning of hoarded, void or neglected properties: unknown hazards and sharps, disposal and waste carrier duties, damage to the fabric of the property, dealing with found valuables, and the disclosures insurers want before quoting.",
     "addedAt": "2026-11-25",
+    "source": "ai"
+  },
+  {
+    "id": "t061",
+    "status": "queued",
+    "title": "Lost a Client's Keys or Fob: How Loss of Keys Insurance Claims Work",
+    "keyword": "loss of keys insurance for cleaners",
+    "coverSlug": "loss-of-keys-insurance",
+    "angle": "Walk through a real-world claim: cleaner loses a master suite key or access fob, what lock replacement and re-keying costs look like, what the policy pays, what it excludes (consequential loss, security guarding), and the limits typically offered. Explain key management procedures insurers expect.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t062",
+    "status": "queued",
+    "title": "Cleaning Insurance for Listed Buildings, Churches and Heritage Sites",
+    "keyword": "cleaning insurance listed buildings",
+    "coverSlug": "specialist-cleaning-insurance",
+    "angle": "Cover the heightened damage risk when cleaning stonework, stained glass and historic interiors, why standard public liability limits may be inadequate, conservation officer requirements, and how insurers underwrite irreplaceable property.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t063",
+    "status": "queued",
+    "title": "Do You Need Insurance to Clean Student Accommodation and HMOs?",
+    "keyword": "student accommodation cleaning insurance",
+    "coverSlug": "contract-cleaners-insurance",
+    "angle": "Turnaround cleans, summer block contracts, universities' PL requirements, DBS and safeguarding for under-18 students, and keyholding across hundreds of rooms.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t064",
+    "status": "queued",
+    "title": "Cleaner Set Off a Client's Alarm or Caused a False Callout: Who Pays?",
+    "keyword": "cleaner set off alarm who pays",
+    "coverSlug": "commercial-cleaning-insurance",
+    "angle": "Explain police/keyholder callout charges, whether public liability responds to pure financial loss, contractual penalty clauses in cleaning contracts, and how to avoid disputes with alarm code protocols.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t065",
+    "status": "queued",
+    "title": "Does a Window Cleaner Need Employers' Liability for a Family Member?",
+    "keyword": "employers liability window cleaner family member",
+    "coverSlug": "employers-liability-insurance-for-cleaners",
+    "angle": "Clarify the close-family exemption, when it falls away (limited company, non-exempt relatives, paying a mate cash), the fines risk, and practical cases like a son helping on ladders at weekends.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t066",
+    "status": "queued",
+    "title": "Cleaning Insurance for Car Valeting and Mobile Vehicle Cleaning",
+    "keyword": "car valeting insurance",
+    "coverSlug": "specialist-cleaning-insurance",
+    "angle": "Custody and control of customers' vehicles, why standard PL excludes property in your care, paint and trim damage claims, mobile working on client driveways and forecourts.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t067",
+    "status": "queued",
+    "title": "Chewing Gum, Graffiti and Street Cleaning Insurance for Councils",
+    "keyword": "street cleaning contract insurance",
+    "coverSlug": "contract-cleaners-insurance",
+    "angle": "Local authority contract insurance schedules, highways and pedestrian public liability, working near traffic, indemnity to principal clauses and typical £10m limits.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t068",
+    "status": "queued",
+    "title": "Cleaning a Client's Computers, Screens and IT Equipment: Who Pays for Damage?",
+    "keyword": "cleaner damaged computer equipment insurance",
+    "coverSlug": "commercial-cleaning-insurance",
+    "angle": "Liquid near servers and desk kit, data loss exclusions, 'care custody and control' gaps and why damage-to-property-worked-upon extensions matter for office cleaning contracts.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t069",
+    "status": "queued",
+    "title": "Hiring Your First Employee as a Cleaner: Insurance and Legal Checklist",
+    "keyword": "hiring first cleaner employee insurance",
+    "coverSlug": "employers-liability-insurance-for-cleaners",
+    "angle": "Practical sequence from EL certificate and £5m minimum to payroll, training records, PPE, lone working and telling your insurer mid-policy.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t070",
+    "status": "queued",
+    "title": "Carpet Cleaner Insurance for Hotels, Offices and Letting Portfolios",
+    "keyword": "commercial carpet cleaning insurance",
+    "coverSlug": "carpet-cleaners-insurance",
+    "angle": "Moving from domestic to commercial carpet work: higher contract limits, business interruption claims if a floor is out of action, wet carpet slip risk and client indemnity wording.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t071",
+    "status": "queued",
+    "title": "Does Your Tools Cover Pay If Your Cleaning Machine Breaks Down?",
+    "keyword": "cleaning machine breakdown insurance",
+    "coverSlug": "tools-and-equipment-insurance-for-cleaners",
+    "angle": "Difference between theft/damage cover, hire-in replacement, mechanical breakdown exclusions and why rotary machines, truckmounts and scrubber dryers need specific declaration.",
+    "addedAt": "2026-12-18",
+    "source": "ai"
+  },
+  {
+    "id": "t072",
+    "status": "queued",
+    "title": "Cleaning Quote Mistakes and Specification Disputes: When PI Pays",
+    "keyword": "professional indemnity cleaning contract dispute",
+    "coverSlug": "professional-indemnity-insurance-for-cleaning-companies",
+    "angle": "Missed scope in a schedule of works, audit failures, infection control advice and consultancy, and how PI responds to financial loss claims where no property was damaged.",
+    "addedAt": "2026-12-18",
     "source": "ai"
   }
 ]

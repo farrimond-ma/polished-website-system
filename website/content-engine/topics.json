@@ -648,13 +648,15 @@
   },
   {
     "id": "t056",
-    "status": "queued",
+    "status": "published",
     "title": "Gutter Clearing and Fascia Cleaning Insurance for Window Cleaners",
     "keyword": "gutter cleaning insurance",
     "coverSlug": "window-cleaners-insurance",
     "angle": "Adding gutter vacuuming, fascia and soffit cleaning to a window round: height and ladder disclosures, damage to guttering and roof tiles, blocked downpipe and water ingress claims, and why insurers treat roof-level work differently from pole work.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "gutter-cleaning-insurance-window-cleaners",
+    "publishedAt": "2026-12-21T16:57:12.561Z"
   },
   {
     "id": "t057",

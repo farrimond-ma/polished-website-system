@@ -660,13 +660,15 @@
   },
   {
     "id": "t057",
-    "status": "queued",
+    "status": "published",
     "title": "Cleaning Antique Rugs, Leather and High-Value Upholstery: Insurance Explained",
     "keyword": "antique rug cleaning insurance",
     "coverSlug": "carpet-cleaners-insurance",
     "angle": "Why single-item value limits matter when you clean Persian rugs, silk, leather suites and designer furniture, how treatment risk cover differs from public liability, pre-clean testing and disclaimers, and what to do when an irreplaceable item is damaged.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "antique-rug-cleaning-insurance",
+    "publishedAt": "2026-12-23T14:58:41.061Z"
   },
   {
     "id": "t058",

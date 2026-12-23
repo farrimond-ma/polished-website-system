@@ -636,6 +636,22 @@ function restart_questionnaire_chase(int $leadId): void {
     ]);
 }
 
+/**
+ * Reopening a questionnaire because we have written asking for more: what the record becomes.
+ * The status matters as much as the reopening — a list full of "Questionnaire Completed" hides
+ * the ones we are actually waiting on.
+ *
+ * A status somebody chose as an ending is left as it is. Quietly undoing a Won or a Lost because
+ * we asked a question would be a surprise, and reviving one of those is a decision for a person.
+ */
+function reopen_for_info_fields(array $lead): array {
+    $fields = ['q_status' => 'in_progress', 'q_submitted_at' => null, 'q_reopened_at' => now()];
+    if (!in_array($lead['status'], terminal_statuses(), true) && $lead['status'] !== 'Info Requested') {
+        $fields['status'] = 'Info Requested';
+    }
+    return $fields;
+}
+
 function stop_chasing(int $leadId): void {
     touch_lead($leadId, ['chasing' => 0, 'next_chase_date' => null, 'next_chase_window' => null]);
 }

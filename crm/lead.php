@@ -79,9 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 . ($r['ok'] ? '' : ' (' . $r['error'] . ')') . "\nSubject: " . $m['subject'] . "\n\n" . $sentBody, $me);
             // Asking for more only works if they can get back in, so the questionnaire reopens with it.
             if ($r['ok'] && post('reopen') && $lead['q_status'] === 'submitted') {
-                touch_lead($id, ['q_status' => 'in_progress', 'q_submitted_at' => null, 'q_reopened_at' => now()]);
+                $fields = reopen_for_info_fields($lead);
+                $moved = isset($fields['status']);
+                touch_lead($id, $fields);
                 restart_questionnaire_chase($id);
                 add_note($id, 'Questionnaire reopened so they can add what we asked for. '
+                    . ($moved ? 'Status moved to Info Requested. ' : '')
                     . 'Automatic reminders are back on until they send it again.', $me);
             }
             flash($r['ok'] ? 'Email sent and saved to the history.' : 'Could not send: ' . $r['error']);

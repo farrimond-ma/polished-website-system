@@ -672,13 +672,15 @@
   },
   {
     "id": "t058",
-    "status": "queued",
+    "status": "published",
     "title": "End of Tenancy Cleaning for Letting Agents: Contract Clauses and Insurance",
     "keyword": "end of tenancy cleaning letting agent contract",
     "coverSlug": "end-of-tenancy-cleaning-insurance",
     "angle": "Reviewing the insurance and indemnity clauses letting agents put in their supplier agreements, re-clean guarantees, key collection arrangements, access to unoccupied properties, and the cover levels agents commonly insist on before adding you to their panel.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "end-of-tenancy-cleaning-letting-agent-contract",
+    "publishedAt": "2026-12-25T14:46:48.407Z"
   },
   {
     "id": "t059",

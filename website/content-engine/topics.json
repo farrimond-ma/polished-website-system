@@ -684,13 +684,15 @@
   },
   {
     "id": "t059",
-    "status": "queued",
+    "status": "published",
     "title": "Damaged an Aga, Range or Built-In Oven: Insurance for Oven Cleaners",
     "keyword": "oven cleaner damaged cooker",
     "coverSlug": "oven-cleaners-insurance",
     "angle": "Claims scenarios around cracked enamel, damaged fan elements, discoloured chrome and Agas knocked out of commission, how goods in your care cover differs from public liability, and the pre-clean checks that protect you when a customer blames an existing fault.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "oven-cleaner-damaged-cooker-insurance",
+    "publishedAt": "2026-12-28T17:55:32.667Z"
   },
   {
     "id": "t060",

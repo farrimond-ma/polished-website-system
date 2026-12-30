@@ -696,13 +696,15 @@
   },
   {
     "id": "t060",
-    "status": "queued",
+    "status": "published",
     "title": "Hoarder and Void Property Deep Cleaning Insurance",
     "keyword": "hoarder clean insurance",
     "coverSlug": "specialist-cleaning-insurance",
     "angle": "Cover for clearance and deep cleaning of hoarded, void or neglected properties: unknown hazards and sharps, disposal and waste carrier duties, damage to the fabric of the property, dealing with found valuables, and the disclosures insurers want before quoting.",
     "addedAt": "2026-11-25",
-    "source": "ai"
+    "source": "ai",
+    "slug": "hoarder-clean-insurance-void-property",
+    "publishedAt": "2026-12-30T15:17:11.388Z"
   },
   {
     "id": "t061",

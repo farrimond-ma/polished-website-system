@@ -708,23 +708,26 @@
   },
   {
     "id": "t061",
-    "status": "queued",
+    "status": "skipped",
     "title": "Lost a Client's Keys or Fob: How Loss of Keys Insurance Claims Work",
     "keyword": "loss of keys insurance for cleaners",
     "coverSlug": "loss-of-keys-insurance",
     "angle": "Walk through a real-world claim: cleaner loses a master suite key or access fob, what lock replacement and re-keying costs look like, what the policy pays, what it excludes (consequential loss, security guarding), and the limits typically offered. Explain key management procedures insurers expect.",
     "addedAt": "2026-12-18",
-    "source": "ai"
+    "source": "ai",
+    "note": "Overlaps /guides/keyholding-risks-explained"
   },
   {
     "id": "t062",
-    "status": "queued",
+    "status": "published",
     "title": "Cleaning Insurance for Listed Buildings, Churches and Heritage Sites",
     "keyword": "cleaning insurance listed buildings",
     "coverSlug": "specialist-cleaning-insurance",
     "angle": "Cover the heightened damage risk when cleaning stonework, stained glass and historic interiors, why standard public liability limits may be inadequate, conservation officer requirements, and how insurers underwrite irreplaceable property.",
     "addedAt": "2026-12-18",
-    "source": "ai"
+    "source": "ai",
+    "slug": "cleaning-insurance-listed-buildings-heritage",
+    "publishedAt": "2027-01-01T15:48:54.947Z"
   },
   {
     "id": "t063",
